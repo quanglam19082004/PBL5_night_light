@@ -1,0 +1,46 @@
+# ==============================================================================
+# ESP-IDF (Firmware)
+# ==============================================================================
+**/build/
+**/managed_components/
+**/sdkconfig
+**/sdkconfig.old
+*.bin
+*.elf
+*.map
+*.zip
+**/flasher_args.json
+**/flash_project_args
+.clangd
+
+# Keep essential ESP-IDF configuration & partition files
+!partitions.csv
+!CMakeLists.txt
+!idf_component.yml
+!sdkconfig.defaults
+!dependencies.lock
+
+# ==============================================================================
+# Android Studio / Gradle (Android App)
+# ==============================================================================
+**/.gradle/
+**/.kotlin/
+**/app/build/
+**/local.properties
+**/.idea/
+*.iml
+*.apk
+*.aab
+*.jks
+*.keystore
+**/captures/
+**/app/google-services.json
+**/third_party/connectedhomeip/libs/jniLibs/
+
+# ==============================================================================
+# 3D Heavy Assets & OS / IDE
+# ==============================================================================
+*.stl
+.DS_Store
+Thumbs.db
+.vscode/
