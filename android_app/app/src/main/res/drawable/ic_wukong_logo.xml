@@ -1,0 +1,49 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Circular midnight emblem backdrop -->
+    <path
+        android:fillColor="#1A1E2E"
+        android:pathData="M54,4 A50,50 0 1,0 54,104 A50,50 0 1,0 54,4 Z"
+        android:strokeWidth="2"
+        android:strokeColor="#2A3045" />
+
+    <!-- Soft moonlight aura -->
+    <path
+        android:fillAlpha="0.16"
+        android:fillColor="#F5B041"
+        android:pathData="M65,34 A16,16 0 1,0 65,66 A16,16 0 1,0 65,34 Z" />
+
+    <!-- Golden crescent moon -->
+    <path
+        android:fillColor="#F5B041"
+        android:pathData="M58,31.37 A24,24 0 1,0 58,76.63 A23.41,23.41 0 0,1 58,31.37 Z" />
+
+    <!-- Stylized smart light bulb nestled inside the crescent -->
+    <path
+        android:fillColor="#FFD685"
+        android:pathData="M59.17,56.5 A9.5,9.5 0 1,1 70.83,56.5 C69.8,57.8 69.2,59 69.2,60.5 L60.8,60.5 C60.8,59 60.2,57.8 59.17,56.5 Z" />
+
+    <!-- Bulb socket lines in night purple -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M61.5,63 L68.5,63"
+        android:strokeWidth="2.4"
+        android:strokeColor="#7D6BFF"
+        android:strokeLineCap="round" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M63,66.5 L67,66.5"
+        android:strokeWidth="2.4"
+        android:strokeColor="#7D6BFF"
+        android:strokeLineCap="round" />
+
+    <!-- Radiant 4-point star -->
+    <path
+        android:fillColor="#7D6BFF"
+        android:pathData="M76,31.5 Q76,36 80.5,36 Q76,36 76,40.5 Q76,36 71.5,36 Q76,36 76,31.5 Z" />
+
+</vector>

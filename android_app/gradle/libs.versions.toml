@@ -1,0 +1,176 @@
+[versions]
+gradle = "8.13.2"
+kotlinGradlePlugin = "2.0.0"
+lifecycleViewmodelKtx = "2.10.0"
+playServicesGcm = "17.0.0"
+protobufGradlePlugin = "0.9.6"
+googleServices = "4.4.4"
+firebaseCrashlyticsGradle = "3.0.6"
+hiltAndroidGradlePlugin = "2.42"
+
+appcompat = "1.7.1"
+recyclerview = "1.4.0"
+constraintlayout = "2.2.1"
+swiperefreshlayout = "1.2.0"
+browser = "1.8.0"
+coreKtx = "1.12.0"
+workRuntime = "2.11.1"
+
+rxandroid = "2.1.1"
+adapterRxjava2 = "3.0.0"
+retrofit = "3.0.0"
+loggingInterceptor = "4.9.1"
+gson = "2.13.2"
+
+material = "1.13.0"
+tinkAndroid = "1.20.0"
+protobufJavalite = "4.34.0"
+kotlinxCoroutinesAndroid = "1.10.2"
+firebaseBom = "34.10.0"
+
+playServicesBase = "18.10.0"
+playServicesHome = "16.0.0"
+playServicesThreadnetwork = "16.2.1"
+
+credentials = "1.6.0"
+googleid = "1.2.0"
+
+espIdfProvisioningAndroid = "lib-2.4.4"
+codeScanner = "2.1.2"
+mpandroidchart = "v3.1.0"
+tapholdupbutton = "0.1.2"
+avloadingindicatorview = "2.3.0"
+holocolorpicker = "1.5"
+androidGifDrawable = "1.2.31"
+androidSegmented = "1.0.6"
+eventbus = "3.3.1"
+jnanoid = "2.0.0"
+jwtdecode = "2.0.2"
+
+bcpkixJdk15to18 = "1.83"
+
+appUpdateKtx = "2.1.0"
+review = "2.0.2"
+
+cameraCore = "1.5.3"
+
+awsAndroidSdkKinesisvideo = "2.81.1"
+
+streamWebrtcAndroid = "1.3.10"
+commonsLang3 = "3.20.0"
+awaitility = "4.3.0"
+guava = "33.5.0-android"
+jsoup = "1.22.1"
+
+wechatSdkAndroidWithoutMta = "6.8.0"
+
+jcore = "4.7.3"
+jpush = "5.4.2"
+
+junit = "4.13.2"
+runner = "1.7.0"
+espressoCore = "3.7.0"
+
+
+[libraries]
+gradle = { module = "com.android.tools.build:gradle", version.ref = "gradle" }
+kotlin-gradle-plugin = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version.ref = "kotlinGradlePlugin" }
+lifecycle-runtime-ktx = { module = "androidx.lifecycle:lifecycle-runtime-ktx", version.ref = "lifecycleViewmodelKtx" }
+lifecycle-viewmodel-ktx = { module = "androidx.lifecycle:lifecycle-viewmodel-ktx", version.ref = "lifecycleViewmodelKtx" }
+lifecycle-process = { module = "androidx.lifecycle:lifecycle-process", version.ref = "lifecycleViewmodelKtx" }
+play-services-gcm = { module = "com.google.android.gms:play-services-gcm", version.ref = "playServicesGcm" }
+protobuf-gradle-plugin = { module = "com.google.protobuf:protobuf-gradle-plugin", version.ref = "protobufGradlePlugin" }
+google-services = { module = "com.google.gms:google-services", version.ref = "googleServices" }
+firebase-crashlytics-gradle = { module = "com.google.firebase:firebase-crashlytics-gradle", version.ref = "firebaseCrashlyticsGradle" }
+hilt-android-gradle-plugin = { module = "com.google.dagger:hilt-android-gradle-plugin", version.ref = "hiltAndroidGradlePlugin" }
+
+appcompat = { group = "androidx.appcompat", name = "appcompat", version.ref = "appcompat" }
+recyclerview = { group = "androidx.recyclerview", name = "recyclerview", version.ref = "recyclerview" }
+constraintlayout = { group = "androidx.constraintlayout", name = "constraintlayout", version.ref = "constraintlayout" }
+swiperefreshlayout = { group = "androidx.swiperefreshlayout", name = "swiperefreshlayout", version.ref = "swiperefreshlayout" }
+browser = { group = "androidx.browser", name = "browser", version.ref = "browser" }
+core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
+work-runtime = { group = "androidx.work", name = "work-runtime", version.ref = "workRuntime" }
+
+rxandroid = { group = "io.reactivex.rxjava2", name = "rxandroid", version.ref = "rxandroid" }
+adapter-rxjava2 = { group = "com.squareup.retrofit2", name = "adapter-rxjava2", version.ref = "adapterRxjava2" }
+retrofit = { group = "com.squareup.retrofit2", name = "retrofit", version.ref = "retrofit" }
+converter-gson = { group = "com.squareup.retrofit2", name = "converter-gson", version.ref = "retrofit" }
+logging-interceptor = { group = "com.squareup.okhttp3", name = "logging-interceptor", version.ref = "loggingInterceptor" }
+gson = { group = "com.google.code.gson", name = "gson", version.ref = "gson" }
+
+material = { group = "com.google.android.material", name = "material", version.ref = "material" }
+tink-android = { group = "com.google.crypto.tink", name = "tink-android", version.ref = "tinkAndroid" }
+protobuf-javalite = { group = "com.google.protobuf", name = "protobuf-javalite", version.ref = "protobufJavalite" }
+
+kotlinx-coroutines-android = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-android", version.ref = "kotlinxCoroutinesAndroid" }
+kotlinx-coroutines-core = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-core", version.ref = "kotlinxCoroutinesAndroid" }
+kotlinx-coroutines-jdk8 = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-jdk8", version.ref = "kotlinxCoroutinesAndroid" }
+kotlinx-coroutines-rx2 = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-rx2", version.ref = "kotlinxCoroutinesAndroid" }
+
+firebase-bom = { group = "com.google.firebase", name = "firebase-bom", version.ref = "firebaseBom" }
+firebase-analytics = { group = "com.google.firebase", name = "firebase-analytics" }
+firebase-crashlytics = { group = "com.google.firebase", name = "firebase-crashlytics" }
+firebase-messaging = { group = "com.google.firebase", name = "firebase-messaging" }
+
+play-services-base = { group = "com.google.android.gms", name = "play-services-base", version.ref = "playServicesBase" }
+play-services-home = { group = "com.google.android.gms", name = "play-services-home", version.ref = "playServicesHome" }
+play-services-threadnetwork = { group = "com.google.android.gms", name = "play-services-threadnetwork", version.ref = "playServicesThreadnetwork" }
+
+credentials = { group = "androidx.credentials", name = "credentials", version.ref = "credentials" }
+credentials-play-services-auth = { group = "androidx.credentials", name = "credentials-play-services-auth", version.ref = "credentials" }
+googleid = { group = "com.google.android.libraries.identity.googleid", name = "googleid", version.ref = "googleid" }
+
+esp-idf-provisioning-android = { group = "com.github.espressif", name = "esp-idf-provisioning-android", version.ref = "espIdfProvisioningAndroid" }
+code-scanner = { group = "com.github.yuriy-budiyev", name = "code-scanner", version.ref = "codeScanner" }
+mpandroidchart = { group = "com.github.PhilJay", name = "MPAndroidChart", version.ref = "mpandroidchart" }
+tapholdupbutton = { group = "com.github.abdularis", name = "TapHoldUpButton", version.ref = "tapholdupbutton" }
+avloadingindicatorview = { group = "com.github.firdausmaulan", name = "AVLoadingIndicatorView", version.ref = "avloadingindicatorview" }
+holocolorpicker = { group = "com.larswerkman", name = "HoloColorPicker", version.ref = "holocolorpicker" }
+android-gif-drawable = { group = "pl.droidsonroids.gif", name = "android-gif-drawable", version.ref = "androidGifDrawable" }
+android-segmented = { group = "info.hoang8f", name = "android-segmented", version.ref = "androidSegmented" }
+eventbus = { group = "org.greenrobot", name = "eventbus", version.ref = "eventbus" }
+jnanoid = { group = "com.aventrix.jnanoid", name = "jnanoid", version.ref = "jnanoid" }
+jwtdecode = { group = "com.auth0.android", name = "jwtdecode", version.ref = "jwtdecode" }
+
+bcpkix-jdk15to18 = { group = "org.bouncycastle", name = "bcpkix-jdk15to18", version.ref = "bcpkixJdk15to18" }
+bcprov-jdk15to18 = { group = "org.bouncycastle", name = "bcprov-jdk15to18", version.ref = "bcpkixJdk15to18" }
+
+app-update = { module = "com.google.android.play:app-update", version.ref = "appUpdateKtx" }
+app-update-ktx = { module = "com.google.android.play:app-update-ktx", version.ref = "appUpdateKtx" }
+
+review = { module = "com.google.android.play:review", version.ref = "review" }
+review-ktx = { module = "com.google.android.play:review-ktx", version.ref = "review" }
+
+camera-camera2 = { module = "androidx.camera:camera-camera2", version.ref = "cameraCore" }
+camera-core = { module = "androidx.camera:camera-core", version.ref = "cameraCore" }
+camera-lifecycle = { module = "androidx.camera:camera-lifecycle", version.ref = "cameraCore" }
+camera-view = { module = "androidx.camera:camera-view", version.ref = "cameraCore" }
+
+aws-android-sdk-auth-ui = { module = "com.amazonaws:aws-android-sdk-auth-ui", version.ref = "awsAndroidSdkKinesisvideo" }
+aws-android-sdk-auth-userpools = { module = "com.amazonaws:aws-android-sdk-auth-userpools", version.ref = "awsAndroidSdkKinesisvideo" }
+aws-android-sdk-kinesisvideo = { module = "com.amazonaws:aws-android-sdk-kinesisvideo", version.ref = "awsAndroidSdkKinesisvideo" }
+aws-android-sdk-kinesisvideo-signaling = { module = "com.amazonaws:aws-android-sdk-kinesisvideo-signaling", version.ref = "awsAndroidSdkKinesisvideo" }
+aws-android-sdk-kinesisvideo-webrtcstorage = { module = "com.amazonaws:aws-android-sdk-kinesisvideo-webrtcstorage", version.ref = "awsAndroidSdkKinesisvideo" }
+aws-android-sdk-mobile-client = { module = "com.amazonaws:aws-android-sdk-mobile-client", version.ref = "awsAndroidSdkKinesisvideo" }
+
+stream-webrtc-android = { module = "io.getstream:stream-webrtc-android", version.ref = "streamWebrtcAndroid" }
+commons-lang3 = { module = "org.apache.commons:commons-lang3", version.ref = "commonsLang3" }
+awaitility = { module = "org.awaitility:awaitility", version.ref = "awaitility" }
+guava = { module = "com.google.guava:guava", version.ref = "guava" }
+jsoup = { module = "org.jsoup:jsoup", version.ref = "jsoup" }
+
+wechat-sdk-android-without-mta = { group = "com.tencent.mm.opensdk", name = "wechat-sdk-android-without-mta", version.ref = "wechatSdkAndroidWithoutMta" }
+
+jcore = { group = "cn.jiguang.sdk", name = "jcore", version.ref = "jcore" }
+jpush = { group = "cn.jiguang.sdk", name = "jpush", version.ref = "jpush" }
+
+junit = { group = "junit", name = "junit", version.ref = "junit" }
+runner = { group = "androidx.test", name = "runner", version.ref = "runner" }
+espresso-core = { group = "androidx.test.espresso", name = "espresso-core", version.ref = "espressoCore" }
+
+[plugins]
+#android-application = { id = "com.android.application", version.ref = "agp" }
+jetbrains-kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlinGradlePlugin" }
+compose-compiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlinGradlePlugin" }
+

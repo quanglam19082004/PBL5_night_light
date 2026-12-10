@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Wukong Midnight & Gold Core Palette -->
+    <color name="colorPrimary">#F5B041</color>
+    <!-- NOTE: colorPrimaryDark is referenced as primary text color across 250+ layouts/adapters.
+         Status bar / nav bar colors explicitly reference @color/color_background in styles.xml. -->
+    <color name="colorPrimaryDark">#F2F4F8</color>
+    <color name="colorAccent">#7D6BFF</color>
+    <color name="color_secondary_accent">#7D6BFF</color>
+    <color name="color_on_primary">#0F111A</color>
+
+    <color name="blue">#7D6BFF</color>
+    <color name="orange">#F5B041</color>
+    <color name="color_esp_logo">#F5B041</color>
+
+    <color name="toolbar_items">#F2F4F8</color>
+    <color name="text_border_default">#2A3045</color>
+    <color name="text_border_selected">#F5B041</color>
+    <color name="alert">#FF5A5F</color>
+    <color name="button_default">#F5B041</color>
+    <color name="color_text_on">#4CAF50</color>
+    <color name="color_text_off">#FF5A5F</color>
+    <color name="color_err_text">#FF5A5F</color>
+
+    <!-- Surfaces, Borders & Text -->
+    <color name="color_border">#2A3045</color>
+    <color name="color_text">#F2F4F8</color>
+    <color name="color_background">#0F111A</color>
+    <color name="color_card_background">#1A1E2E</color>
+    <color name="color_input_background">#1A1E2E</color>
+    <color name="color_orange">#FF6B4A</color>
+    <color name="color_text_secondary">#9AA3B8</color>
+    <color name="color_remove">#2A1A22</color>
+    <color name="color_dark_gray">#9AA3B8</color>
+    <color name="color_light_gray">#2A3045</color>
+    <color name="toolbar_color">#1A1E2E</color>
+    <color name="splash_image_tint">#F5B041</color>
+    <color name="transparent_color">#1A1E2E</color>
+
+    <!-- Device status card surfaces -->
+    <color name="device_online_background">#22273D</color>
+    <color name="device_offline_background">#1A1E2E</color>
+</resources>
