@@ -64,7 +64,6 @@ static int s_color_idx = 0;
 static bool s_dim_up = false;
 static TickType_t s_last_dim_tick = 0;
 static bool s_off_error_logged = false;
-static bool s_pm_locked_by_light = false;
 static volatile bool s_reset_wifi_armed = false;
 static volatile bool s_reset_in_progress = false;
 
@@ -180,14 +179,12 @@ static void apply_ws2812_gamma(bool power, uint8_t eff_bri, uint8_t r, uint8_t g
     }
 }
 
-static void sync_pm_lock(bool power_on)
+static void sync_pm_lock(bool power_on, bool ota_running)
 {
-    if (power_on && !s_pm_locked_by_light) {
+    if (power_on || ota_running) {
         app_pm_lock_acquire();
-        s_pm_locked_by_light = true;
-    } else if (!power_on && s_pm_locked_by_light) {
+    } else {
         app_pm_lock_release();
-        s_pm_locked_by_light = false;
     }
 }
 
@@ -347,18 +344,19 @@ static void light_ctrl_task(void *arg)
     /* Apply initial state to WS2812 and PM lock */
     wukong_state_t *init_st = app_state_lock();
     bool init_pwr = init_st->power;
+    bool init_ota = init_st->ota_running;
     uint8_t init_bri = init_st->brightness;
     uint8_t init_r = init_st->r;
     uint8_t init_g = init_st->g;
     uint8_t init_b = init_st->b;
     app_state_unlock();
 
-    if (init_pwr) {
-        sync_pm_lock(true);
+    if (init_pwr || init_ota) {
+        sync_pm_lock(init_pwr, init_ota);
     }
     apply_ws2812_gamma(init_pwr, init_bri, init_r, init_g, init_b, true);
-    if (!init_pwr) {
-        sync_pm_lock(false);
+    if (!init_pwr && !init_ota) {
+        sync_pm_lock(false, false);
     }
     app_display_notify();
 
@@ -652,26 +650,30 @@ static void light_ctrl_task(void *arg)
                 }
 
                 bool cur_power = st->power;
+                bool cur_ota = st->ota_running;
                 uint8_t cur_bri = st->brightness;
                 uint8_t cur_r = st->r;
                 uint8_t cur_g = st->g;
                 uint8_t cur_b = st->b;
                 app_state_unlock();
 
-                if (cur_power) {
-                    sync_pm_lock(true);
+                if (cur_power || cur_ota) {
+                    sync_pm_lock(cur_power, cur_ota);
                 }
 
                 if (need_ws_update) {
                     apply_ws2812_gamma(cur_power, cur_bri, cur_r, cur_g, cur_b, true);
                 }
 
-                if (!cur_power) {
-                    sync_pm_lock(false);
+                if (!cur_power && !cur_ota) {
+                    sync_pm_lock(false, false);
                 }
 
                 if (rep_pwr || rep_bri || rep_hue || rep_sat || rep_scene || rep_timer || rep_night) {
                     app_rmaker_report_state(rep_pwr, rep_bri, rep_hue, rep_sat, rep_scene, rep_timer, rep_night);
+                }
+                if (rep_scene || rep_pwr || rep_bri || rep_timer || rep_night) {
+                    app_insights_vars_sync(rep_scene, rep_pwr, rep_bri, rep_timer, rep_night);
                 }
 
                 if (local_act) {
@@ -755,6 +757,7 @@ static void light_ctrl_task(void *arg)
             }
         }
 
+        bool cur_ota = st->ota_running;
         uint8_t out_r = st->r;
         uint8_t out_g = st->g;
         uint8_t out_b = st->b;
@@ -762,9 +765,10 @@ static void light_ctrl_task(void *arg)
 
         if (timer_expired) {
             apply_ws2812_gamma(false, 0, out_r, out_g, out_b, true);
-            sync_pm_lock(false);
+            sync_pm_lock(false, cur_ota);
             ESP_DIAG_EVENT(TAG, "Sleep Timer finished -> Light OFF");
             app_rmaker_report_state(true, false, false, false, false, true, false);
+            app_insights_vars_sync(false, true, false, true, false);
             app_display_notify();
         } else {
             if (update_ws) {

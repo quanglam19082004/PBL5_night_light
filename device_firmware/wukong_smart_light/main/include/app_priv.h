@@ -81,4 +81,16 @@ void app_rmaker_report_state(bool report_power, bool report_bri,
                              bool report_scene, bool report_timer,
                              bool report_night_mode);
 
+/**
+ * @brief Query whether RainMaker MQTT and params reporting are initialized and connected.
+ */
+bool app_rmaker_is_mqtt_ready(void);
+
+/**
+ * @brief Register and update custom Wukong variables on ESP Insights Variables tab.
+ */
+void app_insights_vars_init(void);
+void app_insights_vars_sync(bool upd_scene, bool upd_power, bool upd_bri,
+                            bool upd_timer, bool upd_night_mode);
+
 #endif /**< __APP_PRIVATE_H__ */

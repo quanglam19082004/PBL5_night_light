@@ -1129,9 +1129,11 @@ static void display_task(void *arg)
             s_disp.state_dirty = true;
         }
 
-        /* Auto-recover from failed/rejected OTA after 5 seconds */
+        /* Auto-recover from failed/rejected/delayed OTA after 5 seconds */
         if (s_disp.state == DISP_STATE_OTA &&
-            (s_disp.ota_stage == OTA_UI_FAILED || s_disp.ota_stage == OTA_UI_REJECTED) &&
+            (s_disp.ota_stage == OTA_UI_FAILED ||
+             s_disp.ota_stage == OTA_UI_REJECTED ||
+             s_disp.ota_stage == OTA_UI_DELAYED) &&
             s_disp.ota_end_us > 0 && now_us >= s_disp.ota_end_us) {
             s_disp.ota_end_us = 0;
             app_state_set_ota_running(false);
