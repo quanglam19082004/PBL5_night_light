@@ -6,7 +6,7 @@ Hệ thống đèn ngủ thông minh **Wukong Smart Night Light** xây dựng tr
 
 ## 1. Tổng quan tính năng
 
-- **Chiếu sáng thông minh WS2812 (8 LED, GPIO 0):** Hiệu chỉnh đường cong Gamma bậc 2 mượt mà, hỗ trợ 5 chế độ (`Manual`, `Warm Sleep`, `Breathing`, `Rainbow`, `Reading`) và tách biệt 2 nút điều khiển dùng `espressif/button` v4.x Power Save (đánh thức bằng ngắt GPIO từ Light Sleep, không polling timer 5ms khi nhàn rỗi):
+- **Chiếu sáng thông minh WS2812 (8 LED, GPIO 10):** Hiệu chỉnh đường cong Gamma bậc 2 mượt mà, hỗ trợ 5 chế độ (`Manual`, `Warm Sleep`, `Breathing`, `Rainbow`, `Reading`) và tách biệt 2 nút điều khiển dùng `espressif/button` v4.x Power Save (đánh thức bằng ngắt GPIO từ Light Sleep, không polling timer 5ms khi nhàn rỗi):
   - **Cảm biến chạm TTP223 (`GPIO 1`, Active HIGH):** Chạm 1 lần bật/tắt, chạm đúp đổi màu, nhấn giữ dimming 10–100%.
   - **Nút nhấn vật lý Reset (`GPIO 3`, Active LOW):** Giữ 3 giây -> thả ra để **Wi-Fi Reset** (quay về màn hình QR Provisioning); giữ 8 giây -> ghi log ESP Insights (`esp_insights_send_data()` + chờ 5 giây) rồi **Factory Reset**.
 - **Điều khiển cục bộ ESP RainMaker Local Control (LAN):** Khởi chạy dịch vụ HTTP trên cổng `8080`, quảng bá mDNS (`_esp_local_ctrl._tcp`) và bảo mật Protocomm Security 1 để App Wukong điều khiển tức thời trong mạng Wi-Fi nội bộ không phụ thuộc Internet.
@@ -70,7 +70,7 @@ PBL5_night_light/
 
 | Thiết bị ngoại vi | Tín hiệu | GPIO ESP32-C3 | Ghi chú cấu hình |
 | :--- | :--- | :---: | :--- |
-| **LED Ring WS2812 (8 LEDs)** | `DIN` (RMT) | **GPIO 0** | Nguồn 5V / 3.3V tùy mạch đệm, `max_leds = 8` |
+| **LED Ring WS2812 (8 LEDs)** | `DIN` (RMT) | **GPIO 10** | Nguồn 5V / 3.3V tùy mạch đệm, `max_leds = 8` |
 | **Cảm biến chạm TTP223** | `TOUCH` (`I/O`) | **GPIO 1** | `Active HIGH = 1`, `disable_pull = true`, GPIO Wakeup (Power Save) |
 | **Nút nhấn vật lý Reset** | `RESET_BTN` | **GPIO 3** | `Active LOW = 0`, pull-up nội, 3s Wi-Fi Reset / 8s Factory Reset, GPIO Wakeup |
 | **TFT ST7789 240x240 (`SPI2_HOST`)** | `SCLK` | **GPIO 4** | Xung clock SPI `20 MHz` (`DISP_SPI_CLK_HZ`) |
@@ -105,7 +105,7 @@ flowchart LR
     TOUCH["TTP223 Touch<br/>(GPIO 1, Wakeup)"] -->|Push command| Q["xLightCmdQueue<br/>(Queue 16 items)"]
     RST["Reset Button<br/>(GPIO 3, 3s/8s)"] -->|User activity| Q
     RMAK["RainMaker write_cb<br/>(Cloud / BLE / Local Ctrl)"] -->|Push command| Q
-    Q --> LCT["light_ctrl_task<br/>(WS2812 GPIO 0, Gamma,<br/>Breathing, Rainbow, Timer, PM)"]
+    Q --> LCT["light_ctrl_task<br/>(WS2812 GPIO 10, Gamma,<br/>Breathing, Rainbow, Timer, PM)"]
     LCT <-->|xStateMutex| ST["wukong_state_t<br/>+ xSysEventGroup"]
     LCT -->|Report changes| CLOUD["ESP RainMaker<br/>Cloud & Local Ctrl"]
     LCT -->|xTaskNotifyGive| DT["display_task<br/>(SPI2 Gatekeeper)"]

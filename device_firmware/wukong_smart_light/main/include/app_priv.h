@@ -26,7 +26,7 @@
 #define DEFAULT_BRIGHTNESS  25
 
 #ifndef WS2812_LED_GPIO
-#define WS2812_LED_GPIO             0
+#define WS2812_LED_GPIO             10
 #endif
 #ifndef WS2812_LED_COUNT
 #define WS2812_LED_COUNT            8
