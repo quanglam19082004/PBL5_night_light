@@ -81,6 +81,9 @@ esp_err_t light_driver_init(const light_driver_config_t *config)
     g_gpio_pin = config->gpio_pin;
     g_num_leds = config->max_leds;
 
+    gpio_reset_pin(config->gpio_pin);
+    gpio_set_pull_mode(config->gpio_pin, GPIO_FLOATING);
+
     // Cấu hình ngoại vi RMT cho WS2812 (Chuẩn IDF v6, XTAL 40MHz ổn định khi bật DFS/Light Sleep)
     led_strip_config_t strip_config = {
         .strip_gpio_num = config->gpio_pin,

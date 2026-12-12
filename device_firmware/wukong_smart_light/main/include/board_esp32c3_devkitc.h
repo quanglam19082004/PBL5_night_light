@@ -16,8 +16,10 @@
 #define __BOARD_ESP32C3_DEVKITC_H__
 
 /* Wukong Smart Night Light (ESP32-C3) Hardware Pinout */
-#define WS2812_LED_GPIO             10
-#define WS2812_LED_COUNT            16
+#define WS2812_LED_GPIO             0
+#define WS2812_LED_COUNT            8
+#define LED_PIN                     WS2812_LED_GPIO
+#define MAX_LED                     WS2812_LED_COUNT
 
 #define TOUCH_BTN_GPIO              1   /* TTP223 capacitive touch sensor (Active HIGH, push-pull) */
 #define TOUCH_BTN_ACTIVE_LEVEL      1

@@ -1,12 +1,12 @@
 # Wukong Smart Night Light (PBL5)
 
-Hệ thống đèn ngủ thông minh **Wukong Smart Night Light** xây dựng trên vi điều khiển **ESP32-C3** (ESP-IDF v6.1-beta1), tích hợp vòng 16 LED địa chỉ **WS2812**, màn hình **TFT ST7789 240x240**, nền tảng đám mây **ESP RainMaker** (điều khiển từ xa, lập lịch, cập nhật **OTA**), tối ưu năng lượng **Light Sleep**, giám sát lỗi/hiệu năng từ xa **ESP Insights**, và ứng dụng đồng hành **Wukong** trên Android (`com.wukong.smartlight`).
+Hệ thống đèn ngủ thông minh **Wukong Smart Night Light** xây dựng trên vi điều khiển **ESP32-C3** (ESP-IDF v6.1-beta1), tích hợp vòng 8 LED địa chỉ **WS2812**, màn hình **TFT ST7789 240x240**, nền tảng đám mây **ESP RainMaker** (điều khiển từ xa, lập lịch, cập nhật **OTA**), tối ưu năng lượng **Light Sleep**, giám sát lỗi/hiệu năng từ xa **ESP Insights**, và ứng dụng đồng hành **Wukong** trên Android (`com.wukong.smartlight`).
 
 ---
 
 ## 1. Tổng quan tính năng
 
-- **Chiếu sáng thông minh WS2812 (16 LED, GPIO 10):** Hiệu chỉnh đường cong Gamma bậc 2 mượt mà, hỗ trợ 5 chế độ (`Manual`, `Warm Sleep`, `Breathing`, `Rainbow`, `Reading`) và tách biệt 2 nút điều khiển dùng `espressif/button` v4.x Power Save (đánh thức bằng ngắt GPIO từ Light Sleep, không polling timer 5ms khi nhàn rỗi):
+- **Chiếu sáng thông minh WS2812 (8 LED, GPIO 0):** Hiệu chỉnh đường cong Gamma bậc 2 mượt mà, hỗ trợ 5 chế độ (`Manual`, `Warm Sleep`, `Breathing`, `Rainbow`, `Reading`) và tách biệt 2 nút điều khiển dùng `espressif/button` v4.x Power Save (đánh thức bằng ngắt GPIO từ Light Sleep, không polling timer 5ms khi nhàn rỗi):
   - **Cảm biến chạm TTP223 (`GPIO 1`, Active HIGH):** Chạm 1 lần bật/tắt, chạm đúp đổi màu, nhấn giữ dimming 10–100%.
   - **Nút nhấn vật lý Reset (`GPIO 3`, Active LOW):** Giữ 3 giây -> thả ra để **Wi-Fi Reset** (quay về màn hình QR Provisioning); giữ 8 giây -> ghi log ESP Insights (`esp_insights_send_data()` + chờ 5 giây) rồi **Factory Reset**.
 - **Điều khiển cục bộ ESP RainMaker Local Control (LAN):** Khởi chạy dịch vụ HTTP trên cổng `8080`, quảng bá mDNS (`_esp_local_ctrl._tcp`) và bảo mật Protocomm Security 1 để App Wukong điều khiển tức thời trong mạng Wi-Fi nội bộ không phụ thuộc Internet.
@@ -70,7 +70,7 @@ PBL5_night_light/
 
 | Thiết bị ngoại vi | Tín hiệu | GPIO ESP32-C3 | Ghi chú cấu hình |
 | :--- | :--- | :---: | :--- |
-| **LED Ring WS2812 (16 LEDs)** | `DIN` (RMT) | **GPIO 10** | Nguồn 5V / 3.3V tùy mạch đệm, `max_leds = 16` |
+| **LED Ring WS2812 (8 LEDs)** | `DIN` (RMT) | **GPIO 0** | Nguồn 5V / 3.3V tùy mạch đệm, `max_leds = 8` |
 | **Cảm biến chạm TTP223** | `TOUCH` (`I/O`) | **GPIO 1** | `Active HIGH = 1`, `disable_pull = true`, GPIO Wakeup (Power Save) |
 | **Nút nhấn vật lý Reset** | `RESET_BTN` | **GPIO 3** | `Active LOW = 0`, pull-up nội, 3s Wi-Fi Reset / 8s Factory Reset, GPIO Wakeup |
 | **TFT ST7789 240x240 (`SPI2_HOST`)** | `SCLK` | **GPIO 4** | Xung clock SPI `20 MHz` (`DISP_SPI_CLK_HZ`) |
@@ -92,7 +92,7 @@ PBL5_night_light/
 - **Mẫu gốc Thingiverse:** [Voronoi Lamp — Thingiverse #584714](https://www.thingiverse.com/thing:584714)
 - **Thông số in 3D khuyến nghị:**
   - **Hướng đặt mẫu:** Xoay thẳng đứng trên bàn in.
-  - **Kích thước:** Thu phóng (scale) chiều cao khoảng **180 – 200 mm** để vừa cụm ESP32-C3 + vòng 16 LED WS2812 + khe gắn màn hình ST7789 ở phần đế.
+  - **Kích thước:** Thu phóng (scale) chiều cao khoảng **180 – 200 mm** để vừa cụm ESP32-C3 + vòng 8 LED WS2812 + khe gắn màn hình ST7789 ở phần đế.
   - **Vật liệu:** Nhựa **PLA** hoặc **PETG** màu **trắng / trắng sữa / trong mờ (translucent)** giúp tán xạ ánh sáng đều và xuyên sáng đẹp.
   - *Lưu ý:* Các file `.stl` có dung lượng ~57 MB nên không được lưu trực tiếp trong repository Git để giữ repo gọn nhẹ.
 
@@ -105,7 +105,7 @@ flowchart LR
     TOUCH["TTP223 Touch<br/>(GPIO 1, Wakeup)"] -->|Push command| Q["xLightCmdQueue<br/>(Queue 16 items)"]
     RST["Reset Button<br/>(GPIO 3, 3s/8s)"] -->|User activity| Q
     RMAK["RainMaker write_cb<br/>(Cloud / BLE / Local Ctrl)"] -->|Push command| Q
-    Q --> LCT["light_ctrl_task<br/>(WS2812 GPIO 10, Gamma,<br/>Breathing, Rainbow, Timer, PM)"]
+    Q --> LCT["light_ctrl_task<br/>(WS2812 GPIO 0, Gamma,<br/>Breathing, Rainbow, Timer, PM)"]
     LCT <-->|xStateMutex| ST["wukong_state_t<br/>+ xSysEventGroup"]
     LCT -->|Report changes| CLOUD["ESP RainMaker<br/>Cloud & Local Ctrl"]
     LCT -->|xTaskNotifyGive| DT["display_task<br/>(SPI2 Gatekeeper)"]
@@ -128,9 +128,9 @@ Device name trên RainMaker: **`Wukong Light`** (loại `Lightbulb`)
 | Tham số (Param Name) | Kiểu | UI Type | Giá trị mặc định / Phạm vi | Chức năng |
 | :--- | :--- | :--- | :--- | :--- |
 | **`Power`** | `bool` | Toggle | `true` | Bật/tắt đèn và đóng/mở PM Lock |
-| **`Brightness`** | `int` | Slider | `100` (`1..100%`) | Độ sáng (hiệu chỉnh Gamma bậc 2) |
+| **`Brightness`** | `int` | Slider | `25` (`1..100%`) | Độ sáng (hiệu chỉnh Gamma bậc 2) |
 | **`Hue`** | `int` | Hue Slider | `0` (`0..360°`) | Tông màu HSV |
-| **`Saturation`** | `int` | Slider | `0` (`0..100%`) | Độ bão hòa màu |
+| **`Saturation`** | `int` | Slider | `100` (`0..100%`) | Độ bão hòa màu |
 | **`Scene`** | `string` | Dropdown | `"Manual"` (`Manual`, `Warm Sleep`, `Breathing`, `Rainbow`, `Reading`) | Chế độ chiếu sáng / hiệu ứng |
 | **`Sleep Timer`** | `int` | Slider | `0` (`0..120` phút, step `5`) | Đếm ngược tắt đèn, fade-out 30s cuối |
 | **`Screen Night Mode`** | `bool` | Toggle | `false` | Giảm sáng màn hình ST7789 xuống 10% và refresh 60s |

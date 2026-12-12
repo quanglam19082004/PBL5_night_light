@@ -22,14 +22,14 @@
 
 #define DEFAULT_POWER       true
 #define DEFAULT_HUE         0
-#define DEFAULT_SATURATION  0
-#define DEFAULT_BRIGHTNESS  100
+#define DEFAULT_SATURATION  100
+#define DEFAULT_BRIGHTNESS  25
 
 #ifndef WS2812_LED_GPIO
-#define WS2812_LED_GPIO             10
+#define WS2812_LED_GPIO             0
 #endif
 #ifndef WS2812_LED_COUNT
-#define WS2812_LED_COUNT            16
+#define WS2812_LED_COUNT            8
 #endif
 #ifndef TOUCH_BTN_GPIO
 #define TOUCH_BTN_GPIO              1
