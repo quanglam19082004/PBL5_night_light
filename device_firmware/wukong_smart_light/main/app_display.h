@@ -20,7 +20,7 @@ extern "C" {
 #define DISP_PIN_RST                6
 #define DISP_PIN_DC                 7
 #define DISP_PIN_CS                 8       /* Set to -1 if module has no CS pin */
-#define DISP_PIN_BLK                9      /* LEDC PWM backlight control */
+#define DISP_PIN_BLK                9       /* LEDC PWM backlight control */
 
 #define DISP_LCD_H_RES              240
 #define DISP_LCD_V_RES              240

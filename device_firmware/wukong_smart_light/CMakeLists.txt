@@ -18,7 +18,6 @@ endif()
 
 # Add RainMaker components and shared application components (relative paths)
 set(EXTRA_COMPONENT_DIRS ${CMAKE_CURRENT_LIST_DIR}/../components/light_driver
-                        ${CMAKE_CURRENT_LIST_DIR}/../components/button
                         ${CMAKE_CURRENT_LIST_DIR}/../components/app_storage
                         ${CMAKE_CURRENT_LIST_DIR}/../components/app_wifi
                         ${CMAKE_CURRENT_LIST_DIR}/../components/led_strip

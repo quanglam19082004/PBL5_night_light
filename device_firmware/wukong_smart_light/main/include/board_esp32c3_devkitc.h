@@ -15,23 +15,14 @@
 #ifndef __BOARD_ESP32C3_DEVKITC_H__
 #define __BOARD_ESP32C3_DEVKITC_H__
 
-#define LIGHT_BUTTON_GPIO          1    /* This is the button that is used for toggling the output */
-#define LIGHT_BUTTON_ACTIVE_LEVEL  0
+/* Wukong Smart Night Light (ESP32-C3) Hardware Pinout */
+#define WS2812_LED_GPIO             10
+#define WS2812_LED_COUNT            16
 
-#define LED_PIN                     10
-#define MAX_LED                     8
+#define TOUCH_BTN_GPIO              1   /* TTP223 capacitive touch sensor (Active HIGH, push-pull) */
+#define TOUCH_BTN_ACTIVE_LEVEL      1
 
-
-/**
- * @brief Light driver Macro
- */
-#define LIGHT_GPIO_RED          3
-#define LIGHT_GPIO_GREEN        4
-#define LIGHT_GPIO_BLUE         5
-#define LIGHT_GPIO_COLD         7
-#define LIGHT_GPIO_WARM         10
-#define LIGHT_FADE_PERIOD_MS    100     /**< The time from the current state to the next state */
-#define LIGHT_BLINK_PERIOD_MS   1500    /**< Period of blinking lights */
-#define LIGHT_FREQ_HZ           5000    /**< frequency of ledc signal */
+#define RESET_BTN_GPIO              3   /* Physical Reset button (Active LOW, internal pull-up) */
+#define RESET_BTN_ACTIVE_LEVEL      0
 
 #endif /**< __BOARD_ESP32C3_DEVKITC_H__ */

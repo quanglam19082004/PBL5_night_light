@@ -2,9 +2,23 @@ dependencies:
   esp_rainmaker:
     dependencies: []
     source:
-      path: ../../../../../esp/esp-rainmaker/components/esp_rainmaker
+      path: ../../../../esp/esp-rainmaker/components/esp_rainmaker
       type: local
     version: 2.1.0
+  espressif/button:
+    component_hash: a1f34e8ed2e61ffef1a230fd9477005c2db335c7e1f6a239f43e5f119dcbe1b0
+    dependencies:
+    - name: espressif/cmake_utilities
+      registry_url: https://components.espressif.com
+      require: private
+      version: '*'
+    - name: idf
+      require: private
+      version: '>=4.0'
+    source:
+      registry_url: https://components.espressif.com/
+      type: service
+    version: 4.2.1
   espressif/cbor:
     component_hash: dad9ca860963e930366510a10b422b3125a4fb27b979712ed65efcbcd742de50
     dependencies:
@@ -15,6 +29,16 @@ dependencies:
       registry_url: https://components.espressif.com/
       type: service
     version: 0.6.1~4
+  espressif/cmake_utilities:
+    component_hash: 05165f30922b422b4b90c08845e6d449329b97370fbd06309803d8cb539d79e3
+    dependencies:
+    - name: idf
+      require: private
+      version: '>=4.1'
+    source:
+      registry_url: https://components.espressif.com
+      type: service
+    version: 1.1.1
   espressif/esp_daylight:
     component_hash: e27629eb7e12da9e6d01c646e0e4ce6358b977b6f89d4f291a4cc1aea755af94
     dependencies:
@@ -284,6 +308,7 @@ dependencies:
       type: idf
     version: 6.1.0
 direct_dependencies:
+- espressif/button
 - espressif/cbor
 - espressif/esp_insights
 - espressif/esp_rainmaker
@@ -295,6 +320,6 @@ direct_dependencies:
 - espressif/network_provisioning
 - espressif/rmaker_common
 - idf
-manifest_hash: 6b4679ce416b2a0643f797dda22436f3fae397c29892f02fbd8385d842c6c660
+manifest_hash: c69f673757ef47af45a0382a1604dd93093dc8d329a62d49579fd75b5f37d750
 target: esp32c3
 version: 3.0.0

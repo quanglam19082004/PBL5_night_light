@@ -79,17 +79,22 @@ static esp_err_t led_strip_rmt_set_pixel_rgbw(led_strip_t *strip, uint32_t index
 
 static esp_err_t led_strip_rmt_refresh(led_strip_t *strip)
 {
+    esp_err_t ret = ESP_OK;
     led_strip_rmt_obj *rmt_strip = __containerof(strip, led_strip_rmt_obj, base);
     rmt_transmit_config_t tx_conf = {
         .loop_count = 0,
     };
 
     ESP_RETURN_ON_ERROR(rmt_enable(rmt_strip->rmt_chan), TAG, "enable RMT channel failed");
-    ESP_RETURN_ON_ERROR(rmt_transmit(rmt_strip->rmt_chan, rmt_strip->strip_encoder, rmt_strip->pixel_buf,
-                                     rmt_strip->strip_len * rmt_strip->bytes_per_pixel, &tx_conf), TAG, "transmit pixels by RMT failed");
-    ESP_RETURN_ON_ERROR(rmt_tx_wait_all_done(rmt_strip->rmt_chan, -1), TAG, "flush RMT channel failed");
+    ESP_GOTO_ON_ERROR(rmt_transmit(rmt_strip->rmt_chan, rmt_strip->strip_encoder, rmt_strip->pixel_buf,
+                                   rmt_strip->strip_len * rmt_strip->bytes_per_pixel, &tx_conf),
+                      err, TAG, "transmit pixels by RMT failed");
+    ESP_GOTO_ON_ERROR(rmt_tx_wait_all_done(rmt_strip->rmt_chan, 1000), err, TAG, "flush RMT channel failed");
     ESP_RETURN_ON_ERROR(rmt_disable(rmt_strip->rmt_chan), TAG, "disable RMT channel failed");
     return ESP_OK;
+err:
+    rmt_disable(rmt_strip->rmt_chan);
+    return ret;
 }
 
 static esp_err_t led_strip_rmt_clear(led_strip_t *strip)

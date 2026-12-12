@@ -15,5 +15,7 @@ dependencies:
   #   # All dependencies of `main` are public by default.
   #   public: true
   espressif/esp_insights: '*'
+  espressif/button: '^4.0.0'
+  espressif/mdns: '^1.9.0'
   # Note: qrcode component is provided locally via EXTRA_COMPONENT_DIRS (../components/qrcode) in CMakeLists.txt.
   # Adding espressif/qrcode here would conflict with the local qrcode component unless removed from EXTRA_COMPONENT_DIRS.

@@ -6,27 +6,36 @@
 #include "freertos/queue.h"
 #include "freertos/task.h"
 
+#include "button_gpio.h"
 #include "esp_diagnostics.h"
+#include "esp_insights.h"
 #include "esp_log.h"
+#include "esp_sleep.h"
 #include "esp_timer.h"
 #include "iot_button.h"
 #include "led_strip.h"
 #include "light_driver.h"
 #include <esp_rmaker_utils.h>
 
-#include "include/board_esp32c3_devkitc.h"
+#include DEVELOPMENT_BOARD
 #include "app_display.h"
 #include "app_priv.h"
 #include "app_state.h"
 
 #define REBOOT_DELAY                2
 #define TAG                         "app_driver"
+
 #define LIGHT_CTRL_TASK_STACK       4096
 #define LIGHT_CTRL_TASK_PRIO        5
 #define LIGHT_ANIM_PERIOD_MS        40
 #define SLEEP_TIMER_FADEOUT_MS      30000LL
 #define BREATHING_PERIOD_US         4000000.0f
 #define RAINBOW_DEG_PER_SEC         15.0f
+
+#define RESET_WIFI_HOLD_MS          3000
+#define RESET_FACTORY_HOLD_MS       8000
+#define RESET_INSIGHTS_FLUSH_MS     5000
+#define RESET_TASK_STACK            4096
 
 #ifndef M_PI
 #define M_PI 3.14159265358979323846
@@ -53,11 +62,11 @@ static const rgb_color_t s_color_palette[] = {
 
 static int s_color_idx = 0;
 static bool s_dim_up = false;
-static TickType_t s_hold_start_tick = 0;
 static TickType_t s_last_dim_tick = 0;
 static bool s_off_error_logged = false;
-static bool s_reset_triggered = false;
 static bool s_pm_locked_by_light = false;
+static volatile bool s_reset_wifi_armed = false;
+static volatile bool s_reset_in_progress = false;
 
 /* ============================================================================
  * Color Space & WS2812 Gamma Helpers (called only inside light_ctrl_task)
@@ -141,23 +150,34 @@ static void rgb_to_hs(uint8_t r, uint8_t g, uint8_t b, uint16_t *out_h, uint8_t 
 }
 
 /* Quadratic gamma curve and single WS2812 output call to avoid RMT conflicts */
-static void apply_ws2812_gamma(bool power, uint8_t eff_bri, uint8_t r, uint8_t g, uint8_t b)
+static void apply_ws2812_gamma(bool power, uint8_t eff_bri, uint8_t r, uint8_t g, uint8_t b, bool log_tx)
 {
+    esp_err_t err;
+    uint8_t out_r = 0;
+    uint8_t out_g = 0;
+    uint8_t out_b = 0;
+
     if (!power || eff_bri == 0) {
-        light_driver_set_color(0, 0, 0);
-        return;
+        err = light_driver_set_color(0, 0, 0);
+    } else {
+        uint32_t gamma_scale = (uint32_t)eff_bri * (uint32_t)eff_bri; /* 1..10000 */
+        out_r = (uint8_t)(((uint32_t)r * gamma_scale) / 10000U);
+        out_g = (uint8_t)(((uint32_t)g * gamma_scale) / 10000U);
+        out_b = (uint8_t)(((uint32_t)b * gamma_scale) / 10000U);
+
+        if (r > 0 && out_r == 0) out_r = 1;
+        if (g > 0 && out_g == 0) out_g = 1;
+        if (b > 0 && out_b == 0) out_b = 1;
+
+        err = light_driver_set_color(out_r, out_g, out_b);
     }
 
-    uint32_t gamma_scale = (uint32_t)eff_bri * (uint32_t)eff_bri; /* 1..10000 */
-    uint8_t out_r = (uint8_t)(((uint32_t)r * gamma_scale) / 10000U);
-    uint8_t out_g = (uint8_t)(((uint32_t)g * gamma_scale) / 10000U);
-    uint8_t out_b = (uint8_t)(((uint32_t)b * gamma_scale) / 10000U);
-
-    if (r > 0 && out_r == 0) out_r = 1;
-    if (g > 0 && out_g == 0) out_g = 1;
-    if (b > 0 && out_b == 0) out_b = 1;
-
-    light_driver_set_color(out_r, out_g, out_b);
+    if (err != ESP_OK) {
+        ESP_LOGE(TAG, "WS2812 update failed on GPIO=%d: %s", WS2812_LED_GPIO, esp_err_to_name(err));
+    } else if (log_tx) {
+        ESP_LOGI(TAG, "WS2812 TX GPIO=%d power=%d bri=%u%% rgb=(%u,%u,%u) err=%s",
+                 WS2812_LED_GPIO, power ? 1 : 0, eff_bri, out_r, out_g, out_b, esp_err_to_name(err));
+    }
 }
 
 static void sync_pm_lock(bool power_on)
@@ -172,11 +192,12 @@ static void sync_pm_lock(bool power_on)
 }
 
 /* ============================================================================
- * BOOT Button Callbacks (Producers -> push to xLightCmdQueue and exit)
+ * Button 1 (TTP223 Touch Sensor, GPIO 1) & Button 2 (Reset, GPIO 3) Callbacks
  * ============================================================================ */
-static void btn_single_click_cb(void *arg)
+static void touch_btn_single_click_cb(void *button_handle, void *usr_data)
 {
-    (void)arg;
+    (void)button_handle;
+    (void)usr_data;
     light_cmd_t cmd = {
         .type = LIGHT_CMD_TOGGLE_POWER,
         .src = CMD_SRC_LOCAL,
@@ -184,9 +205,10 @@ static void btn_single_click_cb(void *arg)
     app_state_send_cmd(&cmd, 0);
 }
 
-static void btn_double_click_cb(void *arg)
+static void touch_btn_double_click_cb(void *button_handle, void *usr_data)
 {
-    (void)arg;
+    (void)button_handle;
+    (void)usr_data;
     light_cmd_t cmd = {
         .type = LIGHT_CMD_NEXT_COLOR_PRESET,
         .src = CMD_SRC_LOCAL,
@@ -194,20 +216,12 @@ static void btn_double_click_cb(void *arg)
     app_state_send_cmd(&cmd, 0);
 }
 
-static void factory_reset_trigger(void *arg)
+static void touch_btn_long_press_start_cb(void *button_handle, void *usr_data)
 {
-    (void)arg;
-    ESP_DIAG_LOGE(TAG, "CRITICAL: Factory Reset initiated! Wiping Wi-Fi in 5s and rebooting in %ds.", REBOOT_DELAY);
-    esp_rmaker_factory_reset(5, REBOOT_DELAY);
-}
-
-static void btn_long_press_start_cb(void *arg)
-{
-    (void)arg;
-    s_hold_start_tick = xTaskGetTickCount();
+    (void)button_handle;
+    (void)usr_data;
     s_last_dim_tick = 0;
     s_off_error_logged = false;
-    s_reset_triggered = false;
 
     light_cmd_t cmd = {
         .type = LIGHT_CMD_USER_ACTIVITY,
@@ -216,15 +230,11 @@ static void btn_long_press_start_cb(void *arg)
     app_state_send_cmd(&cmd, 0);
 }
 
-static void btn_long_press_hold_cb(void *arg)
+static void touch_btn_long_press_hold_cb(void *button_handle, void *usr_data)
 {
+    (void)button_handle;
+    (void)usr_data;
     TickType_t now = xTaskGetTickCount();
-
-    if (!s_reset_triggered && (now - s_hold_start_tick >= pdMS_TO_TICKS(6500))) {
-        s_reset_triggered = true;
-        factory_reset_trigger(arg);
-        return;
-    }
 
     if (!app_driver_get_state()) {
         if (!s_off_error_logged) {
@@ -244,6 +254,80 @@ static void btn_long_press_hold_cb(void *arg)
         .src = CMD_SRC_LOCAL,
     };
     app_state_send_cmd(&cmd, 0);
+}
+
+static void wifi_reset_task(void *arg)
+{
+    (void)arg;
+    ESP_DIAG_LOGW(TAG, "Wi-Fi reset triggered (3s hold): clearing Wi-Fi credentials");
+    esp_rmaker_wifi_reset(0, REBOOT_DELAY);
+    vTaskDelete(NULL);
+}
+
+static void factory_reset_task(void *arg)
+{
+    (void)arg;
+    ESP_DIAG_LOGE(TAG, "Factory reset triggered");
+    esp_err_t ins_err = esp_insights_send_data();
+    ESP_LOGW(TAG, "Flushing ESP Insights (err=%s), waiting %d ms before factory reset...",
+             esp_err_to_name(ins_err), RESET_INSIGHTS_FLUSH_MS);
+    vTaskDelay(pdMS_TO_TICKS(RESET_INSIGHTS_FLUSH_MS));
+    esp_rmaker_factory_reset(0, REBOOT_DELAY);
+    vTaskDelete(NULL);
+}
+
+static void reset_btn_press_down_cb(void *button_handle, void *usr_data)
+{
+    (void)button_handle;
+    (void)usr_data;
+    if (!s_reset_in_progress) {
+        s_reset_wifi_armed = false;
+        light_cmd_t cmd = {
+            .type = LIGHT_CMD_USER_ACTIVITY,
+            .src = CMD_SRC_LOCAL,
+        };
+        app_state_send_cmd(&cmd, 0);
+    }
+}
+
+static void reset_btn_long_press_3s_cb(void *button_handle, void *usr_data)
+{
+    (void)button_handle;
+    (void)usr_data;
+    if (!s_reset_in_progress) {
+        s_reset_wifi_armed = true;
+        ESP_LOGW(TAG, "Reset button held 3s: release for Wi-Fi Reset, or hold to 8s for Factory Reset");
+    }
+}
+
+static void reset_btn_long_press_8s_cb(void *button_handle, void *usr_data)
+{
+    (void)button_handle;
+    (void)usr_data;
+    if (s_reset_in_progress) {
+        return;
+    }
+    s_reset_in_progress = true;
+    s_reset_wifi_armed = false;
+    if (xTaskCreate(factory_reset_task, "factory_rst", RESET_TASK_STACK, NULL, 5, NULL) != pdPASS) {
+        ESP_DIAG_LOGE(TAG, "Factory reset triggered");
+        esp_insights_send_data();
+        esp_rmaker_factory_reset(5, REBOOT_DELAY);
+    }
+}
+
+static void reset_btn_press_up_cb(void *button_handle, void *usr_data)
+{
+    (void)button_handle;
+    (void)usr_data;
+    if (s_reset_wifi_armed && !s_reset_in_progress) {
+        s_reset_in_progress = true;
+        s_reset_wifi_armed = false;
+        if (xTaskCreate(wifi_reset_task, "wifi_rst", RESET_TASK_STACK, NULL, 5, NULL) != pdPASS) {
+            ESP_DIAG_LOGW(TAG, "Wi-Fi reset triggered (3s hold)");
+            esp_rmaker_wifi_reset(0, REBOOT_DELAY);
+        }
+    }
 }
 
 /* ============================================================================
@@ -269,8 +353,13 @@ static void light_ctrl_task(void *arg)
     uint8_t init_b = init_st->b;
     app_state_unlock();
 
-    sync_pm_lock(init_pwr);
-    apply_ws2812_gamma(init_pwr, init_bri, init_r, init_g, init_b);
+    if (init_pwr) {
+        sync_pm_lock(true);
+    }
+    apply_ws2812_gamma(init_pwr, init_bri, init_r, init_g, init_b, true);
+    if (!init_pwr) {
+        sync_pm_lock(false);
+    }
     app_display_notify();
 
     while (1) {
@@ -569,10 +658,16 @@ static void light_ctrl_task(void *arg)
                 uint8_t cur_b = st->b;
                 app_state_unlock();
 
-                sync_pm_lock(cur_power);
+                if (cur_power) {
+                    sync_pm_lock(true);
+                }
 
                 if (need_ws_update) {
-                    apply_ws2812_gamma(cur_power, cur_bri, cur_r, cur_g, cur_b);
+                    apply_ws2812_gamma(cur_power, cur_bri, cur_r, cur_g, cur_b, true);
+                }
+
+                if (!cur_power) {
+                    sync_pm_lock(false);
                 }
 
                 if (rep_pwr || rep_bri || rep_hue || rep_sat || rep_scene || rep_timer || rep_night) {
@@ -666,14 +761,14 @@ static void light_ctrl_task(void *arg)
         app_state_unlock();
 
         if (timer_expired) {
+            apply_ws2812_gamma(false, 0, out_r, out_g, out_b, true);
             sync_pm_lock(false);
-            apply_ws2812_gamma(false, 0, out_r, out_g, out_b);
             ESP_DIAG_EVENT(TAG, "Sleep Timer finished -> Light OFF");
             app_rmaker_report_state(true, false, false, false, false, true, false);
             app_display_notify();
         } else {
             if (update_ws) {
-                apply_ws2812_gamma(pwr, eff_bri, out_r, out_g, out_b);
+                apply_ws2812_gamma(pwr, eff_bri, out_r, out_g, out_b, false);
             }
             if (notify_disp) {
                 app_display_notify();
@@ -689,28 +784,64 @@ void app_driver_init(void)
 {
     app_state_init();
 
-    button_config_t btn_cfg = {
-        .type = BUTTON_TYPE_GPIO,
-        .gpio_button_config = {
-            .gpio_num     = LIGHT_BUTTON_GPIO,
-            .active_level = LIGHT_BUTTON_ACTIVE_LEVEL,
-        },
+    /* Button 1: TTP223 Touch Sensor (GPIO 1, Active HIGH, push-pull, Power Save) */
+    const button_config_t touch_btn_cfg = {
+        .long_press_time = 1000,
+        .short_press_time = 200,
     };
-    button_handle_t btn_handle = iot_button_create(&btn_cfg);
-    if (btn_handle) {
-        iot_button_register_cb(btn_handle, BUTTON_SINGLE_CLICK, btn_single_click_cb);
-        iot_button_register_cb(btn_handle, BUTTON_DOUBLE_CLICK, btn_double_click_cb);
-        iot_button_register_cb(btn_handle, BUTTON_LONG_PRESS_START, btn_long_press_start_cb);
-        iot_button_register_cb(btn_handle, BUTTON_LONG_PRESS_HOLD, btn_long_press_hold_cb);
-    }
+    const button_gpio_config_t touch_gpio_cfg = {
+        .gpio_num = TOUCH_BTN_GPIO,
+        .active_level = TOUCH_BTN_ACTIVE_LEVEL,
+        .enable_power_save = true,
+        .disable_pull = true,
+    };
+    button_handle_t touch_btn = NULL;
+    ESP_ERROR_CHECK(iot_button_new_gpio_device(&touch_btn_cfg, &touch_gpio_cfg, &touch_btn));
+    ESP_ERROR_CHECK(iot_button_register_cb(touch_btn, BUTTON_SINGLE_CLICK, NULL, touch_btn_single_click_cb, NULL));
+    ESP_ERROR_CHECK(iot_button_register_cb(touch_btn, BUTTON_DOUBLE_CLICK, NULL, touch_btn_double_click_cb, NULL));
+    ESP_ERROR_CHECK(iot_button_register_cb(touch_btn, BUTTON_LONG_PRESS_START, NULL, touch_btn_long_press_start_cb, NULL));
+    ESP_ERROR_CHECK(iot_button_register_cb(touch_btn, BUTTON_LONG_PRESS_HOLD, NULL, touch_btn_long_press_hold_cb, NULL));
+
+    /* Button 2: Physical Reset Button (GPIO 3, Active LOW, internal pull-up, Power Save) */
+    const button_config_t reset_btn_cfg = {
+        .long_press_time = RESET_WIFI_HOLD_MS,
+        .short_press_time = 180,
+    };
+    const button_gpio_config_t reset_gpio_cfg = {
+        .gpio_num = RESET_BTN_GPIO,
+        .active_level = RESET_BTN_ACTIVE_LEVEL,
+        .enable_power_save = true,
+        .disable_pull = false,
+    };
+    button_handle_t reset_btn = NULL;
+    ESP_ERROR_CHECK(iot_button_new_gpio_device(&reset_btn_cfg, &reset_gpio_cfg, &reset_btn));
+    button_event_args_t reset_3s_args = { .long_press.press_time = RESET_WIFI_HOLD_MS };
+    button_event_args_t reset_8s_args = { .long_press.press_time = RESET_FACTORY_HOLD_MS };
+    ESP_ERROR_CHECK(iot_button_register_cb(reset_btn, BUTTON_PRESS_DOWN, NULL, reset_btn_press_down_cb, NULL));
+    ESP_ERROR_CHECK(iot_button_register_cb(reset_btn, BUTTON_LONG_PRESS_START, &reset_3s_args, reset_btn_long_press_3s_cb, NULL));
+    ESP_ERROR_CHECK(iot_button_register_cb(reset_btn, BUTTON_LONG_PRESS_START, &reset_8s_args, reset_btn_long_press_8s_cb, NULL));
+    ESP_ERROR_CHECK(iot_button_register_cb(reset_btn, BUTTON_PRESS_UP, NULL, reset_btn_press_up_cb, NULL));
+
+    ESP_ERROR_CHECK(esp_sleep_enable_gpio_wakeup());
 
     light_driver_config_t driver_config = {
-        .gpio_pin = LED_PIN,
-        .max_leds = MAX_LED,
+        .gpio_pin = WS2812_LED_GPIO,
+        .max_leds = WS2812_LED_COUNT,
     };
-    ESP_ERROR_CHECK(light_driver_init(&driver_config));
-    light_driver_set_state(true);
-    light_driver_set_brightness(100);
+    esp_err_t ws_err = light_driver_init(&driver_config);
+    ESP_LOGI(TAG, "WS2812 init on GPIO=%d, led_num=%d, err=%s",
+             WS2812_LED_GPIO, WS2812_LED_COUNT, esp_err_to_name(ws_err));
+    ESP_ERROR_CHECK(ws_err);
+
+    /* Boot self-test BEFORE app_display_init(): 300ms blue at 20% brightness */
+    ESP_ERROR_CHECK(light_driver_set_state(true));
+    ESP_ERROR_CHECK(light_driver_set_brightness(100));
+    ws_err = light_driver_set_color(0, 0, 51);
+    ESP_LOGI(TAG, "WS2812 boot self-test (GPIO=%d, Blue 20%%, 300ms) before display init: err=%s",
+             WS2812_LED_GPIO, esp_err_to_name(ws_err));
+    vTaskDelay(pdMS_TO_TICKS(300));
+    (void)light_driver_set_color(0, 0, 0);
+    vTaskDelay(pdMS_TO_TICKS(100));
 
     xTaskCreate(light_ctrl_task, "light_ctrl_task", LIGHT_CTRL_TASK_STACK, NULL,
                 LIGHT_CTRL_TASK_PRIO, NULL);

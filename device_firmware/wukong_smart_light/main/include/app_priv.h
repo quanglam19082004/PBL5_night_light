@@ -22,8 +22,27 @@
 
 #define DEFAULT_POWER       true
 #define DEFAULT_HUE         0
-#define DEFAULT_SATURATION  100
-#define DEFAULT_BRIGHTNESS  25
+#define DEFAULT_SATURATION  0
+#define DEFAULT_BRIGHTNESS  100
+
+#ifndef WS2812_LED_GPIO
+#define WS2812_LED_GPIO             10
+#endif
+#ifndef WS2812_LED_COUNT
+#define WS2812_LED_COUNT            16
+#endif
+#ifndef TOUCH_BTN_GPIO
+#define TOUCH_BTN_GPIO              1
+#endif
+#ifndef TOUCH_BTN_ACTIVE_LEVEL
+#define TOUCH_BTN_ACTIVE_LEVEL      1
+#endif
+#ifndef RESET_BTN_GPIO
+#define RESET_BTN_GPIO              3
+#endif
+#ifndef RESET_BTN_ACTIVE_LEVEL
+#define RESET_BTN_ACTIVE_LEVEL      0
+#endif
 
 #ifndef ESP_DIAG_LOGW
 #define ESP_DIAG_LOGW(tag, format, ...) \

@@ -85,6 +85,35 @@ static void ip_got_event_handler(void *arg, esp_event_base_t event_base,
     }
 }
 
+static void rmaker_local_ctrl_event_handler(void *arg, esp_event_base_t event_base,
+                                            int32_t event_id, void *event_data)
+{
+    (void)arg;
+    if (event_base != RMAKER_EVENT) {
+        return;
+    }
+    switch (event_id) {
+        case RMAKER_EVENT_LOCAL_CTRL_STARTED: {
+            const char *serv_name = (const char *)event_data;
+            ESP_LOGI(TAG, "RainMaker Local Control started (mDNS: %s)", serv_name ? serv_name : "unknown");
+            ESP_DIAG_EVENT(TAG, "Local Control enabled: %s", serv_name ? serv_name : "unknown");
+            break;
+        }
+        case RMAKER_EVENT_LOCAL_CTRL_STOPPED:
+            ESP_DIAG_LOGE(TAG, "Local Control stopped");
+            break;
+        case RMAKER_EVENT_STARTED:
+#ifdef CONFIG_ESP_RMAKER_LOCAL_CTRL_FEATURE_ENABLE
+            if (!esp_rmaker_local_ctrl_service_started()) {
+                ESP_DIAG_LOGE(TAG, "Local Control failed to start");
+            }
+#endif
+            break;
+        default:
+            break;
+    }
+}
+
 void app_rmaker_report_state(bool report_power, bool report_bri,
                              bool report_hue, bool report_sat,
                              bool report_scene, bool report_timer,
@@ -229,7 +258,7 @@ void app_main(void)
     /* 2. FreeRTOS shared state, mutex, queue & event group */
     ESP_ERROR_CHECK(app_state_init());
 
-    /* 3. Application driver initialization (WS2812, BOOT button & light_ctrl_task) */
+    /* 3. Application driver initialization (WS2812, Touch/Reset buttons & light_ctrl_task) */
     ESP_LOGI(TAG, "Application driver initialization");
     app_driver_init();
 
@@ -243,8 +272,9 @@ void app_main(void)
         app_display_notify();
     }
 
-    /* 5b. Register IP_EVENT_STA_GOT_IP & configure SNTP BEFORE RainMaker services init */
+    /* 5b. Register IP_EVENT_STA_GOT_IP & Local Control RMAKER_EVENT handlers BEFORE RainMaker services init */
     ESP_ERROR_CHECK(esp_event_handler_register(IP_EVENT, IP_EVENT_STA_GOT_IP, &ip_got_event_handler, NULL));
+    ESP_ERROR_CHECK(esp_event_handler_register(RMAKER_EVENT, ESP_EVENT_ANY_ID, &rmaker_local_ctrl_event_handler, NULL));
 
     esp_rmaker_time_config_t time_cfg = {
         .sntp_server_name = s_sntp_server,
