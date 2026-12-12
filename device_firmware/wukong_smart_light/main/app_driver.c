@@ -14,14 +14,13 @@
 #include "light_driver.h"
 #include <esp_rmaker_utils.h>
 
-#include DEVELOPMENT_BOARD
+#include "include/board_esp32c3_devkitc.h"
 #include "app_display.h"
 #include "app_priv.h"
 #include "app_state.h"
 
 #define REBOOT_DELAY                2
 #define TAG                         "app_driver"
-
 #define LIGHT_CTRL_TASK_STACK       4096
 #define LIGHT_CTRL_TASK_PRIO        5
 #define LIGHT_ANIM_PERIOD_MS        40
@@ -706,8 +705,8 @@ void app_driver_init(void)
     }
 
     light_driver_config_t driver_config = {
-        .gpio_pin = 8,
-        .max_leds = 16,
+        .gpio_pin = LED_PIN,
+        .max_leds = MAX_LED,
     };
     ESP_ERROR_CHECK(light_driver_init(&driver_config));
     light_driver_set_state(true);

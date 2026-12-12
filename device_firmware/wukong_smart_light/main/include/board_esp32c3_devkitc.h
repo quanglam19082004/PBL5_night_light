@@ -15,8 +15,12 @@
 #ifndef __BOARD_ESP32C3_DEVKITC_H__
 #define __BOARD_ESP32C3_DEVKITC_H__
 
-#define LIGHT_BUTTON_GPIO          9    /* This is the button that is used for toggling the output */
+#define LIGHT_BUTTON_GPIO          1    /* This is the button that is used for toggling the output */
 #define LIGHT_BUTTON_ACTIVE_LEVEL  0
+
+#define LED_PIN                     10
+#define MAX_LED                     8
+
 
 /**
  * @brief Light driver Macro

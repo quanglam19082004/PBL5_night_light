@@ -22,8 +22,8 @@
 
 #define DEFAULT_POWER       true
 #define DEFAULT_HUE         0
-#define DEFAULT_SATURATION  0
-#define DEFAULT_BRIGHTNESS  100
+#define DEFAULT_SATURATION  100
+#define DEFAULT_BRIGHTNESS  25
 
 #ifndef ESP_DIAG_LOGW
 #define ESP_DIAG_LOGW(tag, format, ...) \
