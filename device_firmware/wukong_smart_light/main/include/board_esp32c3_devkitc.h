@@ -17,7 +17,7 @@
 
 /* Wukong Smart Night Light (ESP32-C3) Hardware Pinout */
 #define WS2812_LED_GPIO             10
-#define WS2812_LED_COUNT            8
+#define WS2812_LED_COUNT            60
 #define LED_PIN                     WS2812_LED_GPIO
 #define MAX_LED                     WS2812_LED_COUNT
 

@@ -218,13 +218,17 @@ static void rmaker_common_event_handler(void *arg, esp_event_base_t event_base,
     switch (event_id) {
         case RMAKER_MQTT_EVENT_CONNECTED:
             s_mqtt_connected = true;
+            app_state_set_rmaker_connected(true);
             ESP_LOGI(TAG, "MQTT Connected to RainMaker Cloud (free_heap=%lu)",
                      (unsigned long)esp_get_free_heap_size());
             app_insights_vars_sync(true, true, true, true, true);
+            app_display_notify();
             break;
         case RMAKER_MQTT_EVENT_DISCONNECTED:
             s_mqtt_connected = false;
+            app_state_set_rmaker_connected(false);
             ESP_LOGW(TAG, "MQTT Disconnected from RainMaker Cloud");
+            app_display_notify();
             break;
         case RMAKER_MQTT_EVENT_ERROR:
             ESP_LOGE(TAG, "MQTT Error event received (check esp_mqtt_glue details above)");

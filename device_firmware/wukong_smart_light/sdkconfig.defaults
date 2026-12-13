@@ -1,9 +1,9 @@
 # ==============================================================================
 # Wukong Smart Night Light (ESP32-C3, ESP-IDF v6.1-beta1) - Verified Defaults
 # Hardware GPIO Pinout is defined in source headers (not Kconfig):
-#   - WS2812 (8 LEDs): GPIO 10               (main/include/board_esp32c3_devkitc.h)
+#   - WS2812B (60 LEDs): GPIO 10             (main/include/board_esp32c3_devkitc.h)
 #   - Control Button R13-507 (Active LOW): GPIO 1 (main/include/board_esp32c3_devkitc.h)
-#   - Physical Reset (Active LOW): GPIO 3    (main/include/board_esp32c3_devkitc.h)
+#   - Physical Reset (Active LOW): GPIO 3    (1x: QR/Clock, 3s: Wi-Fi, 8s: Factory)
 #   - ST7789 SPI2: SCLK=4, MOSI=5, RST=6, DC=7, CS=8, BLK=9 (main/app_display.h)
 # ==============================================================================
 

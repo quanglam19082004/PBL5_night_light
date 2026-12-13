@@ -28,6 +28,7 @@ static wukong_state_t s_wukong_state = {
     .wifi_connected = false,
     .time_synced = false,
     .ota_running = false,
+    .rmaker_connected = false,
 };
 
 static const char *const s_scene_names[] = {
@@ -75,6 +76,12 @@ void app_state_sync_event_bits_locked(const wukong_state_t *st)
         set_bits |= BIT_OTA_RUNNING;
     } else {
         clear_bits |= BIT_OTA_RUNNING;
+    }
+
+    if (st->rmaker_connected) {
+        set_bits |= BIT_RMAKER_CONNECTED;
+    } else {
+        clear_bits |= BIT_RMAKER_CONNECTED;
     }
 
     if (clear_bits) {
@@ -160,6 +167,13 @@ void app_state_set_ota_running(bool ota_running)
 {
     wukong_state_t *st = app_state_lock();
     st->ota_running = ota_running;
+    app_state_unlock();
+}
+
+void app_state_set_rmaker_connected(bool connected)
+{
+    wukong_state_t *st = app_state_lock();
+    st->rmaker_connected = connected;
     app_state_unlock();
 }
 

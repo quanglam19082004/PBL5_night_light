@@ -54,6 +54,8 @@ typedef enum {
     DISP_STATE_OTA,
 } display_state_t;
 
+#define DISP_STATE_QR               DISP_STATE_PROVISIONING
+
 /**
  * @brief Initialize ST7789 SPI display, LEDC backlight, event handlers, and render task.
  */
@@ -88,6 +90,12 @@ void app_display_notify(void);
  * @brief Notify display of user activity (e.g. button press): wakes backlight and refreshes now.
  */
 void app_display_on_user_activity(void);
+
+/**
+ * @brief Toggle between Provisioning QR screen and Offline Clock screen on Reset single click.
+ *        Active only when NOT connected to ESP RainMaker Cloud (ignored once connected or during OTA).
+ */
+void app_display_toggle_qr_clock(void);
 
 #ifdef __cplusplus
 }

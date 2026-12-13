@@ -29,7 +29,7 @@
 #define WS2812_LED_GPIO             10
 #endif
 #ifndef WS2812_LED_COUNT
-#define WS2812_LED_COUNT            8
+#define WS2812_LED_COUNT            60
 #endif
 #ifndef CTRL_BTN_GPIO
 #define CTRL_BTN_GPIO               1

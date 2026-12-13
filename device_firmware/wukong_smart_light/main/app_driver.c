@@ -273,6 +273,20 @@ static void factory_reset_task(void *arg)
     vTaskDelete(NULL);
 }
 
+static void reset_btn_single_click_cb(void *button_handle, void *usr_data)
+{
+    (void)button_handle;
+    (void)usr_data;
+    if (s_reset_in_progress) {
+        return;
+    }
+    light_cmd_t cmd = {
+        .type = LIGHT_CMD_TOGGLE_QR_CLOCK,
+        .src = CMD_SRC_LOCAL,
+    };
+    app_state_send_cmd(&cmd, 0);
+}
+
 static void reset_btn_press_down_cb(void *button_handle, void *usr_data)
 {
     (void)button_handle;
@@ -383,6 +397,7 @@ static void light_ctrl_task(void *arg)
                 bool rep_pwr = false, rep_bri = false, rep_hue = false, rep_sat = false;
                 bool rep_scene = false, rep_timer = false, rep_night = false;
                 bool need_ws_update = false;
+                bool toggle_qr_clock = false;
                 bool local_act = (cmd.src == CMD_SRC_LOCAL);
 
                 wukong_state_t *st = app_state_lock();
@@ -647,6 +662,10 @@ static void light_ctrl_task(void *arg)
 
                     case LIGHT_CMD_USER_ACTIVITY:
                         break;
+
+                    case LIGHT_CMD_TOGGLE_QR_CLOCK:
+                        toggle_qr_clock = true;
+                        break;
                 }
 
                 bool cur_power = st->power;
@@ -676,7 +695,9 @@ static void light_ctrl_task(void *arg)
                     app_insights_vars_sync(rep_scene, rep_pwr, rep_bri, rep_timer, rep_night);
                 }
 
-                if (local_act) {
+                if (toggle_qr_clock) {
+                    app_display_toggle_qr_clock();
+                } else if (local_act) {
                     app_display_on_user_activity();
                 } else {
                     app_display_notify();
@@ -822,10 +843,13 @@ void app_driver_init(void)
     ESP_ERROR_CHECK(iot_button_new_gpio_device(&reset_btn_cfg, &reset_gpio_cfg, &reset_btn));
     button_event_args_t reset_3s_args = { .long_press.press_time = RESET_WIFI_HOLD_MS };
     button_event_args_t reset_8s_args = { .long_press.press_time = RESET_FACTORY_HOLD_MS };
+    ESP_ERROR_CHECK(iot_button_register_cb(reset_btn, BUTTON_SINGLE_CLICK, NULL, reset_btn_single_click_cb, NULL));
     ESP_ERROR_CHECK(iot_button_register_cb(reset_btn, BUTTON_PRESS_DOWN, NULL, reset_btn_press_down_cb, NULL));
     ESP_ERROR_CHECK(iot_button_register_cb(reset_btn, BUTTON_LONG_PRESS_START, &reset_3s_args, reset_btn_long_press_3s_cb, NULL));
     ESP_ERROR_CHECK(iot_button_register_cb(reset_btn, BUTTON_LONG_PRESS_START, &reset_8s_args, reset_btn_long_press_8s_cb, NULL));
     ESP_ERROR_CHECK(iot_button_register_cb(reset_btn, BUTTON_PRESS_UP, NULL, reset_btn_press_up_cb, NULL));
+    ESP_LOGI(TAG, "Reset Button init on GPIO=%d (Active LOW, pull-up, Power Save: 1x QR/Clock, 3s Wi-Fi, 8s Factory)",
+             RESET_BTN_GPIO);
 
     ESP_ERROR_CHECK(esp_sleep_enable_gpio_wakeup());
 

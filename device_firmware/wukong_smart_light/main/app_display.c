@@ -31,6 +31,7 @@
 #include "qrcode.h"
 
 #include "app_display.h"
+#include "app_priv.h"
 #include "app_state.h"
 
 static const char *TAG = "app_display";
@@ -184,11 +185,13 @@ typedef struct {
     char qr_payload[160];
     char prov_name[24];
     bool has_qr_payload;
+    bool prov_active;
 
     /* Wi-Fi / Connecting info */
     char wifi_ssid[33];
     char connect_msg[48];
     bool wifi_connected;
+    bool rmaker_connected;
     bool prov_auth_failed;
     uint8_t anim_step;
 
@@ -214,7 +217,11 @@ typedef struct {
     int year;
     bool colon_on;
     bool show_seconds;
+    bool time_synced;
     bool wifi_connected;
+    bool rmaker_connected;
+    bool time_wifi_connected;
+    bool time_rmaker_connected;
     bool night_mode;
     bool light_on;
     uint8_t brightness;
@@ -498,9 +505,10 @@ static void disp_draw_text_centered(int y, const char *str, uint16_t fg_be, uint
 /* ============================================================================
  * Crisp Large Clock Digits (42x60 px) & Colon (18x60 px)
  * ============================================================================ */
-#define BIG_DIG_W   42
-#define BIG_DIG_H   60
-#define BIG_COL_W   18
+#define BIG_DIG_W    42
+#define BIG_DIG_H    60
+#define BIG_COL_W    18
+#define BIG_DIG_DASH 10
 
 static void buf_fill_round_rect(uint16_t *buf, int bw, int bh, int x, int y, int w, int h, uint16_t color_be)
 {
@@ -524,7 +532,7 @@ static void buf_fill_round_rect(uint16_t *buf, int bw, int bh, int x, int y, int
 static void disp_draw_big_digit(int x, int y, int digit, uint16_t fg_be, uint16_t bg_be)
 {
     /* Segment bits: A=0, B=1, C=2, D=3, E=4, F=5, G=6 */
-    static const uint8_t seg_lut[10] = {
+    static const uint8_t seg_lut[11] = {
         0x3F, /* 0 */
         0x06, /* 1 */
         0x5B, /* 2 */
@@ -535,9 +543,10 @@ static void disp_draw_big_digit(int x, int y, int digit, uint16_t fg_be, uint16_
         0x07, /* 7 */
         0x7F, /* 8 */
         0x6F, /* 9 */
+        0x40, /* 10: '-' (segment G only, used for unsynced '--:--') */
     };
 
-    if (!s_panel_handle || !s_dma_buf || digit < 0 || digit > 9) {
+    if (!s_panel_handle || !s_dma_buf || digit < 0 || digit > BIG_DIG_DASH) {
         return;
     }
 
@@ -772,6 +781,7 @@ static void render_clock_header(const wukong_state_t *st, bool force)
 {
     if (!force &&
         s_clock_cache.wifi_connected == st->wifi_connected &&
+        s_clock_cache.rmaker_connected == st->rmaker_connected &&
         s_clock_cache.night_mode == st->night_mode) {
         return;
     }
@@ -782,14 +792,32 @@ static void render_clock_header(const wukong_state_t *st, bool force)
         disp_draw_text(12, 10, "WUKONG", COL_CYAN, COL_HEADER_BG, 2);
     }
 
+    if (force ||
+        s_clock_cache.wifi_connected != st->wifi_connected ||
+        s_clock_cache.rmaker_connected != st->rmaker_connected) {
+        if (!st->rmaker_connected) {
+            disp_fill_rect(96, 9, 68, 16, COL_DARK_GRAY);
+            if (!st->wifi_connected) {
+                disp_draw_text(109, 13, "OFFLINE", COL_AMBER, COL_DARK_GRAY, 1);
+            } else {
+                disp_draw_text(106, 13, "NO CLOUD", COL_AMBER, COL_DARK_GRAY, 1);
+            }
+        } else {
+            disp_fill_rect(96, 9, 68, 16, COL_HEADER_BG);
+        }
+    }
+
     disp_draw_night_icon(176, 9, st->night_mode, COL_HEADER_BG);
     disp_draw_wifi_icon(204, 8, st->wifi_connected, COL_HEADER_BG);
 
     s_clock_cache.wifi_connected = st->wifi_connected;
+    s_clock_cache.rmaker_connected = st->rmaker_connected;
     s_clock_cache.night_mode = st->night_mode;
 }
 
-static void render_clock_time_area(const struct tm *ti, bool colon_on, bool show_seconds, bool force)
+static void render_clock_time_area(const struct tm *ti, bool time_valid,
+                                   bool wifi_connected, bool rmaker_connected,
+                                   bool colon_on, bool show_seconds, bool force)
 {
     const int y_dig = 44;
     const int x_d0 = 19;
@@ -798,36 +826,70 @@ static void render_clock_time_area(const struct tm *ti, bool colon_on, bool show
     const int x_d2 = 133;
     const int x_d3 = 179;
 
+    bool sync_changed = force || (s_clock_cache.time_synced != time_valid);
+
+    if (!time_valid) {
+        if (sync_changed) {
+            disp_draw_big_digit(x_d0, y_dig, BIG_DIG_DASH, COL_GRAY, COL_BG_DARK);
+            disp_draw_big_digit(x_d1, y_dig, BIG_DIG_DASH, COL_GRAY, COL_BG_DARK);
+            disp_draw_big_digit(x_d2, y_dig, BIG_DIG_DASH, COL_GRAY, COL_BG_DARK);
+            disp_draw_big_digit(x_d3, y_dig, BIG_DIG_DASH, COL_GRAY, COL_BG_DARK);
+        }
+        if (sync_changed || s_clock_cache.colon_on != colon_on) {
+            disp_draw_big_colon(x_col, y_dig, colon_on, COL_AMBER, COL_BG_DARK);
+        }
+        if (sync_changed ||
+            s_clock_cache.time_wifi_connected != wifi_connected ||
+            s_clock_cache.time_rmaker_connected != rmaker_connected) {
+            disp_fill_rect(0, 114, DISP_LCD_H_RES, 18, COL_BG_DARK);
+            const char *offline_msg = !wifi_connected ? "OFFLINE - No Cloud"
+                                                      : (!rmaker_connected ? "NO CLOUD - Syncing"
+                                                                           : "Syncing Time...");
+            disp_draw_text_centered(116, offline_msg, COL_AMBER, COL_BG_DARK, 2);
+        }
+
+        s_clock_cache.time_synced = false;
+        s_clock_cache.hour = -1;
+        s_clock_cache.min = -1;
+        s_clock_cache.sec = -1;
+        s_clock_cache.colon_on = colon_on;
+        s_clock_cache.show_seconds = show_seconds;
+        s_clock_cache.time_wifi_connected = wifi_connected;
+        s_clock_cache.time_rmaker_connected = rmaker_connected;
+        return;
+    }
+
+    bool force_digits = force || sync_changed;
     int h_tens = ti->tm_hour / 10;
     int h_ones = ti->tm_hour % 10;
     int m_tens = ti->tm_min / 10;
     int m_ones = ti->tm_min % 10;
 
-    if (force || (s_clock_cache.hour / 10) != h_tens) {
+    if (force_digits || s_clock_cache.hour < 0 || (s_clock_cache.hour / 10) != h_tens) {
         disp_draw_big_digit(x_d0, y_dig, h_tens, COL_WHITE, COL_BG_DARK);
     }
-    if (force || (s_clock_cache.hour % 10) != h_ones) {
+    if (force_digits || s_clock_cache.hour < 0 || (s_clock_cache.hour % 10) != h_ones) {
         disp_draw_big_digit(x_d1, y_dig, h_ones, COL_WHITE, COL_BG_DARK);
     }
-    if (force || s_clock_cache.colon_on != colon_on) {
+    if (force_digits || s_clock_cache.colon_on != colon_on) {
         disp_draw_big_colon(x_col, y_dig, colon_on, COL_CYAN, COL_BG_DARK);
     }
-    if (force || (s_clock_cache.min / 10) != m_tens) {
+    if (force_digits || s_clock_cache.min < 0 || (s_clock_cache.min / 10) != m_tens) {
         disp_draw_big_digit(x_d2, y_dig, m_tens, COL_WHITE, COL_BG_DARK);
     }
-    if (force || (s_clock_cache.min % 10) != m_ones) {
+    if (force_digits || s_clock_cache.min < 0 || (s_clock_cache.min % 10) != m_ones) {
         disp_draw_big_digit(x_d3, y_dig, m_ones, COL_WHITE, COL_BG_DARK);
     }
 
     int year = ti->tm_year + 1900;
     int mon = ti->tm_mon + 1;
     int day = ti->tm_mday;
-    bool date_changed = force ||
+    bool date_changed = force_digits ||
                         s_clock_cache.day != day ||
                         s_clock_cache.mon != mon ||
                         s_clock_cache.year != year ||
                         s_clock_cache.show_seconds != show_seconds;
-    bool sec_changed = show_seconds && (force || s_clock_cache.sec != ti->tm_sec || date_changed);
+    bool sec_changed = show_seconds && (force_digits || s_clock_cache.sec != ti->tm_sec || date_changed);
 
     if (date_changed) {
         disp_fill_rect(0, 114, DISP_LCD_H_RES, 18, COL_BG_DARK);
@@ -847,6 +909,7 @@ static void render_clock_time_area(const struct tm *ti, bool colon_on, bool show
         disp_draw_text(174, 116, sec_buf, COL_CYAN, COL_BG_DARK, 2);
     }
 
+    s_clock_cache.time_synced = true;
     s_clock_cache.hour = ti->tm_hour;
     s_clock_cache.min = ti->tm_min;
     s_clock_cache.sec = ti->tm_sec;
@@ -855,6 +918,8 @@ static void render_clock_time_area(const struct tm *ti, bool colon_on, bool show
     s_clock_cache.year = year;
     s_clock_cache.colon_on = colon_on;
     s_clock_cache.show_seconds = show_seconds;
+    s_clock_cache.time_wifi_connected = wifi_connected;
+    s_clock_cache.time_rmaker_connected = rmaker_connected;
 }
 
 static void render_clock_light_card(const wukong_state_t *st, bool force)
@@ -941,15 +1006,20 @@ static void render_clock_screen(const wukong_state_t *st, bool show_seconds, boo
     if (force_full) {
         disp_fill_rect(0, 0, DISP_LCD_H_RES, DISP_LCD_V_RES, COL_BG_DARK);
         memset(&s_clock_cache, 0, sizeof(s_clock_cache));
+        s_clock_cache.hour = -1;
+        s_clock_cache.min = -1;
+        s_clock_cache.sec = -1;
     }
 
     time_t now = 0;
     struct tm timeinfo = {0};
     time(&now);
     localtime_r(&now, &timeinfo);
+    bool time_valid = st->time_synced || (timeinfo.tm_year >= (2024 - 1900));
 
     render_clock_header(st, force_full);
-    render_clock_time_area(&timeinfo, colon_on, show_seconds, force_full);
+    render_clock_time_area(&timeinfo, time_valid, st->wifi_connected, st->rmaker_connected,
+                           colon_on, show_seconds, force_full);
     render_clock_light_card(st, force_full);
 }
 
@@ -1180,6 +1250,7 @@ static void display_task(void *arg)
                 break;
 
             case DISP_STATE_CLOCK:
+                st.rmaker_connected = st.rmaker_connected || snap.rmaker_connected;
                 if (low_power_clock) {
                     colon_on = true;
                     render_clock_screen(&st, false, true, do_full);
@@ -1283,21 +1354,33 @@ static void disp_event_handler(void *arg, esp_event_base_t event_base,
                 }
                 s_disp.prov_auth_failed = false;
                 strlcpy(s_disp.connect_msg, "Connecting Wi-Fi...", sizeof(s_disp.connect_msg));
-                s_disp.state = DISP_STATE_CONNECTING;
-                s_disp.state_dirty = true;
+                if (s_disp.state != DISP_STATE_CLOCK && s_disp.state != DISP_STATE_OTA) {
+                    s_disp.state = DISP_STATE_CONNECTING;
+                    s_disp.state_dirty = true;
+                }
                 break;
             }
             case NETWORK_PROV_WIFI_CRED_FAIL:
                 s_disp.prov_auth_failed = true;
                 strlcpy(s_disp.connect_msg, "Wi-Fi Auth Failed!", sizeof(s_disp.connect_msg));
-                s_disp.state = DISP_STATE_CONNECTING;
-                s_disp.state_dirty = true;
+                if (s_disp.state != DISP_STATE_CLOCK && s_disp.state != DISP_STATE_OTA) {
+                    s_disp.state = DISP_STATE_CONNECTING;
+                    s_disp.state_dirty = true;
+                }
                 break;
             case NETWORK_PROV_WIFI_CRED_SUCCESS:
                 s_disp.prov_auth_failed = false;
+                s_disp.prov_active = false;
                 strlcpy(s_disp.connect_msg, "Syncing NTP Time...", sizeof(s_disp.connect_msg));
-                s_disp.state = DISP_STATE_CONNECTING;
-                s_disp.state_dirty = true;
+                if (s_disp.state == DISP_STATE_CLOCK) {
+                    s_disp.state_dirty = true;
+                } else if (s_disp.state != DISP_STATE_OTA) {
+                    s_disp.state = DISP_STATE_CONNECTING;
+                    s_disp.state_dirty = true;
+                }
+                break;
+            case NETWORK_PROV_END:
+                s_disp.prov_active = false;
                 break;
             default:
                 break;
@@ -1309,7 +1392,9 @@ static void disp_event_handler(void *arg, esp_event_base_t event_base,
                 strlcpy(s_disp.wifi_ssid, (const char *)conf.sta.ssid, sizeof(s_disp.wifi_ssid));
             }
             s_disp.wifi_connected = false;
-            if (s_disp.state != DISP_STATE_PROVISIONING && s_disp.state != DISP_STATE_OTA) {
+            if (s_disp.state != DISP_STATE_PROVISIONING &&
+                s_disp.state != DISP_STATE_CLOCK &&
+                s_disp.state != DISP_STATE_OTA) {
                 strlcpy(s_disp.connect_msg, "Connecting Wi-Fi...", sizeof(s_disp.connect_msg));
                 s_disp.state = DISP_STATE_CONNECTING;
                 s_disp.state_dirty = true;
@@ -1338,13 +1423,16 @@ static void disp_event_handler(void *arg, esp_event_base_t event_base,
         bool time_ok = wst->time_synced;
         app_state_unlock();
         if (s_disp.state != DISP_STATE_OTA) {
-            if (time_ok) {
+            if (s_disp.state == DISP_STATE_CLOCK) {
+                s_disp.state_dirty = true;
+            } else if (time_ok) {
                 s_disp.state = DISP_STATE_CLOCK;
+                s_disp.state_dirty = true;
             } else {
                 strlcpy(s_disp.connect_msg, "Syncing NTP Time...", sizeof(s_disp.connect_msg));
                 s_disp.state = DISP_STATE_CONNECTING;
+                s_disp.state_dirty = true;
             }
-            s_disp.state_dirty = true;
         }
     } else if (event_base == RMAKER_OTA_EVENT) {
         const char *info = (const char *)event_data;
@@ -1406,7 +1494,16 @@ static void disp_event_handler(void *arg, esp_event_base_t event_base,
                 break;
         }
     } else if (event_base == RMAKER_COMMON_EVENT) {
-        if (event_id == RMAKER_EVENT_TZ_CHANGED || event_id == RMAKER_EVENT_TZ_POSIX_CHANGED) {
+        if (event_id == RMAKER_MQTT_EVENT_CONNECTED) {
+            s_disp.rmaker_connected = true;
+            s_disp.prov_active = false;
+            if (s_disp.state != DISP_STATE_OTA && s_disp.state != DISP_STATE_CLOCK) {
+                s_disp.state = DISP_STATE_CLOCK;
+                s_disp.state_dirty = true;
+            }
+        } else if (event_id == RMAKER_MQTT_EVENT_DISCONNECTED) {
+            s_disp.rmaker_connected = false;
+        } else if (event_id == RMAKER_EVENT_TZ_CHANGED || event_id == RMAKER_EVENT_TZ_POSIX_CHANGED) {
             if (s_disp.state == DISP_STATE_CLOCK) {
                 s_disp.state_dirty = true;
             }
@@ -1487,13 +1584,12 @@ esp_err_t app_display_init(void)
     ESP_RETURN_ON_ERROR(disp_backlight_init(), TAG, "backlight init failed");
     disp_apply_backlight_cached(DISP_BACKLIGHT_ACTIVE_PCT);
 
-    /* 5. Subscribe to Provisioning, Wi-Fi, IP, RainMaker OTA & Timezone Events */
+    /* 5. Subscribe to Provisioning, Wi-Fi, IP, RainMaker Common/MQTT, OTA & Timezone Events */
     ESP_ERROR_CHECK(esp_event_handler_register(NETWORK_PROV_EVENT, ESP_EVENT_ANY_ID, &disp_event_handler, NULL));
     ESP_ERROR_CHECK(esp_event_handler_register(WIFI_EVENT, ESP_EVENT_ANY_ID, &disp_event_handler, NULL));
     ESP_ERROR_CHECK(esp_event_handler_register(IP_EVENT, IP_EVENT_STA_GOT_IP, &disp_event_handler, NULL));
     ESP_ERROR_CHECK(esp_event_handler_register(RMAKER_OTA_EVENT, ESP_EVENT_ANY_ID, &disp_event_handler, NULL));
-    ESP_ERROR_CHECK(esp_event_handler_register(RMAKER_COMMON_EVENT, RMAKER_EVENT_TZ_CHANGED, &disp_event_handler, NULL));
-    ESP_ERROR_CHECK(esp_event_handler_register(RMAKER_COMMON_EVENT, RMAKER_EVENT_TZ_POSIX_CHANGED, &disp_event_handler, NULL));
+    ESP_ERROR_CHECK(esp_event_handler_register(RMAKER_COMMON_EVENT, ESP_EVENT_ANY_ID, &disp_event_handler, NULL));
 
     /* 6. Start Display Render Task */
     BaseType_t ok = xTaskCreate(display_task, "display_task", DISP_TASK_STACK_SIZE, NULL,
@@ -1540,6 +1636,8 @@ void app_display_prov_qr_cb(const char *payload, const char *service_name, const
         s_disp.prov_name[0] = '\0';
     }
     s_disp.has_qr_payload = true;
+    s_disp.prov_active = true;
+    s_disp.rmaker_connected = false;
     s_disp.state = DISP_STATE_PROVISIONING;
     s_disp.state_dirty = true;
     xSemaphoreGive(s_mutex);
@@ -1560,4 +1658,51 @@ void app_display_on_user_activity(void)
     xSemaphoreGive(s_mutex);
 
     disp_notify_task();
+}
+
+void app_display_toggle_qr_clock(void)
+{
+    if (!s_mutex) {
+        return;
+    }
+
+    bool notify = false;
+    wukong_state_t st;
+    xSemaphoreTake(s_mutex, portMAX_DELAY);
+    app_state_get_snapshot(&st);
+
+    bool cloud_connected = st.rmaker_connected || s_disp.rmaker_connected || app_rmaker_is_mqtt_ready();
+    if (st.ota_running || s_disp.state == DISP_STATE_OTA) {
+        ESP_LOGI(TAG, "Reset button single click ignored: OTA update in progress");
+    } else if (cloud_connected) {
+        ESP_LOGI(TAG, "Reset button single click ignored: already connected to RainMaker Cloud");
+    } else if (s_disp.state == DISP_STATE_PROVISIONING) {
+        s_disp.state = DISP_STATE_CLOCK;
+        s_disp.state_dirty = true;
+        s_disp.wake_until_us = esp_timer_get_time() + ((int64_t)DISP_WAKE_BOOST_MS * 1000LL);
+        notify = true;
+        ESP_LOGI(TAG, "Reset button single click: Display switched QR -> CLOCK (BLE provisioning active)");
+    } else if (s_disp.state == DISP_STATE_CLOCK) {
+        if (s_disp.has_qr_payload && s_disp.qr_payload[0] != '\0' && s_disp.prov_active) {
+            s_disp.state = DISP_STATE_PROVISIONING;
+            s_disp.state_dirty = true;
+            s_disp.wake_until_us = esp_timer_get_time() + ((int64_t)DISP_WAKE_BOOST_MS * 1000LL);
+            notify = true;
+            ESP_LOGI(TAG, "Reset button single click: Display switched CLOCK -> QR");
+        } else {
+            ESP_LOGI(TAG, "Reset button single click ignored: no active QR payload, staying on CLOCK");
+        }
+    } else if (s_disp.state == DISP_STATE_CONNECTING) {
+        s_disp.state = DISP_STATE_CLOCK;
+        s_disp.state_dirty = true;
+        s_disp.wake_until_us = esp_timer_get_time() + ((int64_t)DISP_WAKE_BOOST_MS * 1000LL);
+        notify = true;
+        ESP_LOGI(TAG, "Reset button single click: Display switched CONNECTING -> CLOCK (offline)");
+    }
+
+    xSemaphoreGive(s_mutex);
+
+    if (notify) {
+        disp_notify_task();
+    }
 }

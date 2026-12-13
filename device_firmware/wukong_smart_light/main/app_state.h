@@ -22,6 +22,7 @@ extern "C" {
 #define BIT_LIGHT_ON            (1U << 2)
 #define BIT_NIGHT_MODE          (1U << 3)
 #define BIT_OTA_RUNNING         (1U << 4)
+#define BIT_RMAKER_CONNECTED    (1U << 5)
 
 /* ============================================================================
  * Scene Definitions (Must match RainMaker Android App Wukong strings exactly)
@@ -53,6 +54,7 @@ typedef struct {
     bool wifi_connected;
     bool time_synced;
     bool ota_running;
+    bool rmaker_connected;
 } wukong_state_t;
 
 /* ============================================================================
@@ -71,6 +73,7 @@ typedef enum {
     LIGHT_CMD_SET_SLEEP_TIMER,
     LIGHT_CMD_SET_NIGHT_MODE,
     LIGHT_CMD_USER_ACTIVITY,
+    LIGHT_CMD_TOGGLE_QR_CLOCK,
 } light_cmd_type_t;
 
 typedef enum {
@@ -137,6 +140,11 @@ void app_state_set_network(bool wifi_connected, bool time_synced);
  * @brief Update OTA running state flag and event group bit.
  */
 void app_state_set_ota_running(bool ota_running);
+
+/**
+ * @brief Update RainMaker MQTT cloud connection state flag and event group bit.
+ */
+void app_state_set_rmaker_connected(bool connected);
 
 /**
  * @brief Parse exact scene name string into wukong_scene_t.
