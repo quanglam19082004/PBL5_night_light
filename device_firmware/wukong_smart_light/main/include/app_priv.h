@@ -31,11 +31,11 @@
 #ifndef WS2812_LED_COUNT
 #define WS2812_LED_COUNT            8
 #endif
-#ifndef TOUCH_BTN_GPIO
-#define TOUCH_BTN_GPIO              1
+#ifndef CTRL_BTN_GPIO
+#define CTRL_BTN_GPIO               1
 #endif
-#ifndef TOUCH_BTN_ACTIVE_LEVEL
-#define TOUCH_BTN_ACTIVE_LEVEL      1
+#ifndef CTRL_BTN_ACTIVE_LEVEL
+#define CTRL_BTN_ACTIVE_LEVEL       0
 #endif
 #ifndef RESET_BTN_GPIO
 #define RESET_BTN_GPIO              3

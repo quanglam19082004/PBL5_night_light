@@ -434,7 +434,7 @@ void app_main(void)
     /* 2. Initialize Wi-Fi before esp_rmaker_node_init() */
     app_wifi_init();
 
-    /* 3. Initialize Hardware Drivers (WS2812, Touch/Reset buttons, ST7789 display) */
+    /* 3. Initialize Hardware Drivers (WS2812, Control/Reset buttons, ST7789 display) */
     ESP_LOGI(TAG, "Application driver initialization");
     app_driver_init();
 

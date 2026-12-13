@@ -2,7 +2,7 @@
 # Wukong Smart Night Light (ESP32-C3, ESP-IDF v6.1-beta1) - Verified Defaults
 # Hardware GPIO Pinout is defined in source headers (not Kconfig):
 #   - WS2812 (8 LEDs): GPIO 10               (main/include/board_esp32c3_devkitc.h)
-#   - TTP223 Touch (Active HIGH): GPIO 1     (main/include/board_esp32c3_devkitc.h)
+#   - Control Button R13-507 (Active LOW): GPIO 1 (main/include/board_esp32c3_devkitc.h)
 #   - Physical Reset (Active LOW): GPIO 3    (main/include/board_esp32c3_devkitc.h)
 #   - ST7789 SPI2: SCLK=4, MOSI=5, RST=6, DC=7, CS=8, BLK=9 (main/app_display.h)
 # ==============================================================================
@@ -48,7 +48,7 @@ CONFIG_FREERTOS_TIMER_TASK_STACK_DEPTH=3120
 # Note: Power Save (GPIO wakeup) is built-in in v4.x (no CONFIG_GPIO_BUTTON_SUPPORT_POWER_SAVE
 # Kconfig symbol) and enabled via button_gpio_config_t.enable_power_save = true in app_driver.c.
 CONFIG_BUTTON_PERIOD_TIME_MS=5
-CONFIG_BUTTON_DEBOUNCE_TICKS=2
+CONFIG_BUTTON_DEBOUNCE_TICKS=4
 CONFIG_BUTTON_SHORT_PRESS_TIME_MS=180
 CONFIG_BUTTON_LONG_PRESS_TIME_MS=1500
 CONFIG_BUTTON_LONG_PRESS_HOLD_SERIAL_TIME_MS=20

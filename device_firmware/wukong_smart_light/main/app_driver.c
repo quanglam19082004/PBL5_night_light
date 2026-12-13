@@ -189,9 +189,9 @@ static void sync_pm_lock(bool power_on, bool ota_running)
 }
 
 /* ============================================================================
- * Button 1 (TTP223 Touch Sensor, GPIO 1) & Button 2 (Reset, GPIO 3) Callbacks
+ * Button 1 (Control Button R13-507, GPIO 1) & Button 2 (Reset, GPIO 3) Callbacks
  * ============================================================================ */
-static void touch_btn_single_click_cb(void *button_handle, void *usr_data)
+static void ctrl_btn_single_click_cb(void *button_handle, void *usr_data)
 {
     (void)button_handle;
     (void)usr_data;
@@ -202,7 +202,7 @@ static void touch_btn_single_click_cb(void *button_handle, void *usr_data)
     app_state_send_cmd(&cmd, 0);
 }
 
-static void touch_btn_double_click_cb(void *button_handle, void *usr_data)
+static void ctrl_btn_double_click_cb(void *button_handle, void *usr_data)
 {
     (void)button_handle;
     (void)usr_data;
@@ -213,7 +213,7 @@ static void touch_btn_double_click_cb(void *button_handle, void *usr_data)
     app_state_send_cmd(&cmd, 0);
 }
 
-static void touch_btn_long_press_start_cb(void *button_handle, void *usr_data)
+static void ctrl_btn_long_press_start_cb(void *button_handle, void *usr_data)
 {
     (void)button_handle;
     (void)usr_data;
@@ -227,7 +227,7 @@ static void touch_btn_long_press_start_cb(void *button_handle, void *usr_data)
     app_state_send_cmd(&cmd, 0);
 }
 
-static void touch_btn_long_press_hold_cb(void *button_handle, void *usr_data)
+static void ctrl_btn_long_press_hold_cb(void *button_handle, void *usr_data)
 {
     (void)button_handle;
     (void)usr_data;
@@ -788,23 +788,24 @@ void app_driver_init(void)
 {
     app_state_init();
 
-    /* Button 1: TTP223 Touch Sensor (GPIO 1, Active HIGH, push-pull, Power Save) */
-    const button_config_t touch_btn_cfg = {
+    /* Button 1: Physical Control Button R13-507 (GPIO 1, Active LOW, internal pull-up, Power Save) */
+    const button_config_t ctrl_btn_cfg = {
         .long_press_time = 1000,
         .short_press_time = 200,
     };
-    const button_gpio_config_t touch_gpio_cfg = {
-        .gpio_num = TOUCH_BTN_GPIO,
-        .active_level = TOUCH_BTN_ACTIVE_LEVEL,
+    const button_gpio_config_t ctrl_gpio_cfg = {
+        .gpio_num = CTRL_BTN_GPIO,
+        .active_level = CTRL_BTN_ACTIVE_LEVEL,
         .enable_power_save = true,
-        .disable_pull = true,
+        .disable_pull = false,
     };
-    button_handle_t touch_btn = NULL;
-    ESP_ERROR_CHECK(iot_button_new_gpio_device(&touch_btn_cfg, &touch_gpio_cfg, &touch_btn));
-    ESP_ERROR_CHECK(iot_button_register_cb(touch_btn, BUTTON_SINGLE_CLICK, NULL, touch_btn_single_click_cb, NULL));
-    ESP_ERROR_CHECK(iot_button_register_cb(touch_btn, BUTTON_DOUBLE_CLICK, NULL, touch_btn_double_click_cb, NULL));
-    ESP_ERROR_CHECK(iot_button_register_cb(touch_btn, BUTTON_LONG_PRESS_START, NULL, touch_btn_long_press_start_cb, NULL));
-    ESP_ERROR_CHECK(iot_button_register_cb(touch_btn, BUTTON_LONG_PRESS_HOLD, NULL, touch_btn_long_press_hold_cb, NULL));
+    button_handle_t ctrl_btn = NULL;
+    ESP_ERROR_CHECK(iot_button_new_gpio_device(&ctrl_btn_cfg, &ctrl_gpio_cfg, &ctrl_btn));
+    ESP_ERROR_CHECK(iot_button_register_cb(ctrl_btn, BUTTON_SINGLE_CLICK, NULL, ctrl_btn_single_click_cb, NULL));
+    ESP_ERROR_CHECK(iot_button_register_cb(ctrl_btn, BUTTON_DOUBLE_CLICK, NULL, ctrl_btn_double_click_cb, NULL));
+    ESP_ERROR_CHECK(iot_button_register_cb(ctrl_btn, BUTTON_LONG_PRESS_START, NULL, ctrl_btn_long_press_start_cb, NULL));
+    ESP_ERROR_CHECK(iot_button_register_cb(ctrl_btn, BUTTON_LONG_PRESS_HOLD, NULL, ctrl_btn_long_press_hold_cb, NULL));
+    ESP_LOGI(TAG, "Control Button init on GPIO=%d (Active LOW, pull-up, Power Save)", CTRL_BTN_GPIO);
 
     /* Button 2: Physical Reset Button (GPIO 3, Active LOW, internal pull-up, Power Save) */
     const button_config_t reset_btn_cfg = {

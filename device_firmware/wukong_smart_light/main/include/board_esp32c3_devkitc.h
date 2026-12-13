@@ -21,8 +21,8 @@
 #define LED_PIN                     WS2812_LED_GPIO
 #define MAX_LED                     WS2812_LED_COUNT
 
-#define TOUCH_BTN_GPIO              1   /* TTP223 capacitive touch sensor (Active HIGH, push-pull) */
-#define TOUCH_BTN_ACTIVE_LEVEL      1
+#define CTRL_BTN_GPIO               1   /* Physical Control button R13-507 (Active LOW, internal pull-up) */
+#define CTRL_BTN_ACTIVE_LEVEL       0
 
 #define RESET_BTN_GPIO              3   /* Physical Reset button (Active LOW, internal pull-up) */
 #define RESET_BTN_ACTIVE_LEVEL      0
