@@ -259,10 +259,12 @@ static void rmaker_ota_event_handler(void *arg, esp_event_base_t event_base,
         case RMAKER_OTA_EVENT_SUCCESSFUL:
             ESP_DIAG_EVENT(TAG, "OTA update successful");
             ESP_LOGI(TAG, "OTA successful: %s", info ? info : "");
+            app_state_set_ota_running(false);
             break;
         case RMAKER_OTA_EVENT_REQ_FOR_REBOOT:
             ESP_DIAG_EVENT(TAG, "OTA reboot requested");
             ESP_LOGI(TAG, "OTA reboot requested");
+            app_state_set_ota_running(false);
             break;
         case RMAKER_OTA_EVENT_FAILED:
             app_state_set_ota_running(false);

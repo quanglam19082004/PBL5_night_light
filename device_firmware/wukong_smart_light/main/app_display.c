@@ -1054,9 +1054,13 @@ static void render_ota_screen(const disp_ctx_t *snap, bool full_clear)
             if (snap->ota_progress < 0) bar_pct = 55;
             break;
         case OTA_UI_SUCCESSFUL:
-        case OTA_UI_REBOOT:
             status_str = "SUCCESSFUL!";
             status_col = COL_GREEN_DARK;
+            bar_pct = 100;
+            break;
+        case OTA_UI_REBOOT:
+            status_str = "REBOOTING!";
+            status_col = COL_WHITE;
             bar_pct = 100;
             break;
         case OTA_UI_FAILED:
@@ -1111,7 +1115,7 @@ static void render_ota_screen(const disp_ctx_t *snap, bool full_clear)
         }
     }
 
-    if (snap->ota_progress >= 0) {
+    if (snap->ota_progress >= 0 && snap->ota_progress <100) {
         char pct_buf[16];
         snprintf(pct_buf, sizeof(pct_buf), "%d%%", snap->ota_progress);
         disp_draw_text_centered(192, pct_buf, COL_WHITE, COL_CARD_BG, 2);
@@ -1469,11 +1473,13 @@ static void disp_event_handler(void *arg, esp_event_base_t event_base,
                 s_disp.ota_stage = OTA_UI_SUCCESSFUL;
                 s_disp.ota_progress = 100;
                 s_disp.ota_end_us = 0;
+                s_disp.state = DISP_STATE_CONNECTING;
                 break;
             case RMAKER_OTA_EVENT_REQ_FOR_REBOOT:
                 s_disp.ota_stage = OTA_UI_REBOOT;
                 s_disp.ota_progress = 100;
                 s_disp.ota_end_us = 0;
+                s_disp.state = DISP_STATE_CONNECTING;
                 break;
             case RMAKER_OTA_EVENT_FAILED:
                 s_disp.ota_stage = OTA_UI_FAILED;
@@ -1673,6 +1679,7 @@ void app_display_toggle_qr_clock(void)
 
     bool cloud_connected = st.rmaker_connected || s_disp.rmaker_connected || app_rmaker_is_mqtt_ready();
     if (st.ota_running || s_disp.state == DISP_STATE_OTA) {
+        ESP_LOGI(TAG,"st.ota running %d and s_disp.state %d",st.ota_running, s_disp.state);
         ESP_LOGI(TAG, "Reset button single click ignored: OTA update in progress");
     } else if (cloud_connected) {
         ESP_LOGI(TAG, "Reset button single click ignored: already connected to RainMaker Cloud");
