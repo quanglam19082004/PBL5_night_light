@@ -178,7 +178,6 @@ static void rmaker_event_handler(void *arg, esp_event_base_t event_base,
                                  int32_t event_id, void *event_data)
 {
     (void)arg;
-    (void)event_data;
     if (event_base != RMAKER_EVENT) {
         return;
     }
@@ -195,12 +194,29 @@ static void rmaker_event_handler(void *arg, esp_event_base_t event_base,
         case RMAKER_EVENT_CLAIM_FAILED:
             ESP_LOGE(TAG, "RainMaker event: CLAIM_FAILED");
             break;
+        case RMAKER_EVENT_LOCAL_CTRL_STARTED: {
+            const char *serv_name = (const char *)event_data;
+            ESP_LOGI(TAG, "RainMaker Local Control started (mDNS: %s)",
+                     serv_name ? serv_name : "unknown");
+            ESP_DIAG_EVENT(TAG, "Local Control enabled: %s",
+                           serv_name ? serv_name : "unknown");
+            break;
+        }
+        case RMAKER_EVENT_LOCAL_CTRL_STOPPED:
+            ESP_LOGW(TAG, "RainMaker Local Control stopped");
+            ESP_DIAG_LOGW(TAG, "Local Control stopped");
+            break;
         case RMAKER_EVENT_CONFIG_REPORTED:
             ESP_LOGI(TAG, "RainMaker event: CONFIG_REPORTED");
             break;
         case RMAKER_EVENT_STARTED:
             s_rmaker_params_ready = true;
+#ifdef CONFIG_ESP_RMAKER_LOCAL_CTRL_FEATURE_ENABLE
+            ESP_LOGI(TAG, "RainMaker started (params MQTT initialized, local_ctrl=%d)",
+                     esp_rmaker_local_ctrl_service_started() ? 1 : 0);
+#else
             ESP_LOGI(TAG, "RainMaker started (params MQTT initialized)");
+#endif
             break;
         default:
             break;
@@ -560,12 +576,22 @@ void app_main(void)
     xTaskCreate(pm_delayed_start_task, "pm_task", 2048, NULL, 5, NULL);
 
     while (1) {
+#ifdef CONFIG_ESP_RMAKER_LOCAL_CTRL_FEATURE_ENABLE
+        ESP_LOGI(TAG, "[%02d] Wukong Light alive (mqtt=%d, local_ctrl=%d, rmaker_state=%d, free_heap=%lu, largest_blk=%lu)",
+                 i++,
+                 s_mqtt_connected ? 1 : 0,
+                 esp_rmaker_local_ctrl_service_started() ? 1 : 0,
+                 (int)esp_rmaker_get_state(),
+                 (unsigned long)esp_get_free_heap_size(),
+                 (unsigned long)heap_caps_get_largest_free_block(MALLOC_CAP_8BIT));
+#else
         ESP_LOGI(TAG, "[%02d] Wukong Light alive (mqtt=%d, rmaker_state=%d, free_heap=%lu, largest_blk=%lu)",
                  i++,
                  s_mqtt_connected ? 1 : 0,
                  (int)esp_rmaker_get_state(),
                  (unsigned long)esp_get_free_heap_size(),
                  (unsigned long)heap_caps_get_largest_free_block(MALLOC_CAP_8BIT));
+#endif
         vTaskDelay(pdMS_TO_TICKS(60000));
     }
 }

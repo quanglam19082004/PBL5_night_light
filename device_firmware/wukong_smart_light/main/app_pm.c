@@ -12,6 +12,7 @@
 
 #include "esp_log.h"
 #include "esp_pm.h"
+#include "esp_timer.h"
 #include "esp_diagnostics_metrics.h"
 
 #include "app_priv.h"
@@ -68,6 +69,21 @@ bool app_pm_is_locked(void)
 static bool g_pm_lock_acquired = false;
 static esp_pm_lock_handle_t g_pm_apb_lock = NULL;
 
+#if CONFIG_PM_PROFILING
+#define PM_STATS_DUMP_PERIOD_US (30ULL * 1000ULL * 1000ULL)
+
+static esp_timer_handle_t s_pm_stats_timer = NULL;
+
+static void pm_stats_dump_cb(void *arg)
+{
+    (void)arg;
+    printf("\n================ [POWER PROFILING STATS] ================\n");
+    esp_pm_dump_locks(stdout);
+    printf("=========================================================\n");
+    fflush(stdout);
+}
+#endif
+
 esp_err_t app_pm_init(void)
 {
 #if CONFIG_IDF_TARGET_ESP32
@@ -101,6 +117,27 @@ esp_err_t app_pm_init(void)
         g_pm_lock_acquired = false;
         pm_report_metric(0);
     }
+
+#if CONFIG_PM_PROFILING
+    if (s_pm_stats_timer == NULL) {
+        const esp_timer_create_args_t stats_timer_args = {
+            .callback = pm_stats_dump_cb,
+            .arg = NULL,
+            .dispatch_method = ESP_TIMER_TASK,
+            .name = "pm_stats_dump",
+            .skip_unhandled_events = true,
+        };
+        esp_err_t timer_err = esp_timer_create(&stats_timer_args, &s_pm_stats_timer);
+        if (timer_err == ESP_OK) {
+            timer_err = esp_timer_start_periodic(s_pm_stats_timer, PM_STATS_DUMP_PERIOD_US);
+        }
+        if (timer_err != ESP_OK) {
+            ESP_LOGW(TAG, "Failed to start pm_stats_dump timer: %s", esp_err_to_name(timer_err));
+        } else {
+            ESP_LOGI(TAG, "Power profiling timer 'pm_stats_dump' started (period=30s)");
+        }
+    }
+#endif
 
     return ESP_OK;
 }
