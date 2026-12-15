@@ -15,12 +15,12 @@ extern "C" {
  * ============================================================================ */
 #define DISP_SPI_HOST               SPI2_HOST
 
-#define DISP_PIN_SCLK               4
-#define DISP_PIN_MOSI               5
-#define DISP_PIN_RST                6
-#define DISP_PIN_DC                 7
-#define DISP_PIN_CS                 8       /* Set to -1 if module has no CS pin */
-#define DISP_PIN_BLK                9       /* LEDC PWM backlight control */
+#define DISP_PIN_SCLK               7
+#define DISP_PIN_MOSI               6
+#define DISP_PIN_RST                5
+#define DISP_PIN_DC                 4
+#define DISP_PIN_CS                 18       /* Set to -1 if module has no CS pin */
+#define DISP_PIN_BLK                19       /* LEDC PWM backlight control */
 
 #define DISP_LCD_H_RES              240
 #define DISP_LCD_V_RES              240
